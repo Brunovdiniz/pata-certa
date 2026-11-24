@@ -1,6 +1,6 @@
 # 🐾 PataCerta — Recomendador Inteligente de Cães
 
-Sistema inteligente que recomenda a raça de cão mais compatível com o perfil e a rotina do usuário, para adoção ou compra. A IA é uma rede neural **treinada do zero** (sem pesos pré-treinados) a cada abertura da página.
+Sistema inteligente que recomenda a raça de cão mais compatível com o perfil e a rotina do usuário, para adoção ou compra. A IA usa o banco de raças do American Kennel Club (AKC), com 187 raças e 14 traços de comportamento, e é **treinada do zero** (sem pesos pré-treinados) a cada abertura da página: uma rede neural prevê a compatibilidade, e um k-means agrupa as raças só a partir dos dados.
 
 Projeto da disciplina de Inteligência Artificial — protótipo da 1ª entrega (interface + módulo de inteligência).
 
@@ -13,12 +13,12 @@ Projeto da disciplina de Inteligência Artificial — protótipo da 1ª entrega 
 
 1. Baixe ou clone a pasta inteira (o HTML carrega os scripts de `dados/` e `ia/` por caminho relativo).
 2. Abra o arquivo `index.html` no navegador (Chrome, Edge ou Firefox).
-3. Aguarde alguns segundos: o painel "🧠 Módulo de IA" mostra o treino e, ao terminar, as métricas.
-4. Responda ao formulário e clique em **Descobrir minha raça ideal**.
+3. O painel "🧠 Módulo de IA" mostra o treino (cerca de 10 a 15 s) e, ao terminar, as métricas, os baselines e os grupos do k-means. Dá para ir respondendo enquanto isso.
+4. Responda às 8 perguntas e clique em **Descobrir minha raça ideal**. Marque "Incluir raças pouco comuns no Brasil" para considerar as 187 raças do banco.
 
 É preciso estar online na primeira abertura: o Tailwind CSS e a fonte Nunito vêm de CDN. A IA em si não precisa de internet nem de servidor.
 
-Para regenerar a base de raças (opcional, requer Node 16+): `node dados/preparar_dataset.js`
+Para regenerar a base de raças (opcional, requer Node 14+): `node dados/preparar_dataset.js`
 
 ## Arquitetura
 
@@ -27,59 +27,68 @@ O sistema tem três módulos, separados por responsabilidade:
 | Módulo | Arquivo | O que faz |
 |---|---|---|
 | Interface com o usuário | `index.html` | Formulário, tela de processamento e card de resultado |
-| IA | `ia/modelo.js` | Gera dados, treina a rede neural, avalia e recomenda |
-| Resposta | card de resultado no HTML | Raça, % de compatibilidade, justificativa, pontos de atenção e alternativas |
+| IA | `ia/modelo.js` | Treina a rede neural e o k-means sobre o banco, avalia e recomenda |
+| Resposta | card de resultado no HTML | Raça, % de compatibilidade, justificativa com as notas do AKC, grupo do k-means, ranking e busca de adoção/criadores |
 
-A interface só conhece `PataIA.recomendar(perfil)`. Esse é o contrato com o módulo de IA, e o mesmo código roda no Node, o que permite expô-lo via API sem alterar o modelo.
+A interface só conhece `PataIA.recomendar(perfil, opcoes)`. Esse é o contrato com o módulo de IA, e o mesmo código roda no Node, o que permite expô-lo via API sem alterar o modelo.
 
 ```
 PataCerta/
 ├── index.html
 ├── ia/modelo.js                 # Módulo de IA (window.PataIA)
 ├── dados/
-│   ├── racas.js                 # Base de 30 raças (gerado)
-│   ├── preparar_dataset.js      # Gera racas.js a partir dos CSVs do AKC
-│   └── fontes/                  # CSVs de origem + catálogo (nomes PT-BR, ilustrações, textos)
+│   ├── racas.js                 # Banco unificado: 187 raças, notas originais do AKC (gerado)
+│   ├── preparar_dataset.js      # Cruza os dois CSVs do AKC e gera racas.js
+│   └── fontes/                  # CSVs de origem + catálogo das 45 raças comuns no Brasil (nomes PT-BR, ilustrações, textos)
 ├── PROJETO.md                   # Documentação detalhada e próximos passos
 └── README.md
 ```
 
 ## Como a IA funciona
 
-- **Tarefa:** dado um perfil de tutor e uma raça, prever a compatibilidade (0 a 1). Para recomendar, o modelo pontua todas as raças e ordena.
-- **Modelo:** rede neural MLP 17 → 24 → 12 → 1 (tanh nas camadas ocultas, sigmoide na saída), 745 parâmetros, escrita em JavaScript puro, com backpropagation e otimizador Adam.
-- **Entradas (17):** 6 do perfil (atividade, moradia, tempo, experiência, vida social, crianças/pets), 6 da raça e 5 diferenças entre raça e perfil.
-- **Dados de treino:** 500 perfis sintéticos de tutores (semente fixa) cruzados com as 30 raças, 15.000 pares. A validação usa 120 perfis que o modelo nunca viu.
-- **Rótulos:** uma função de "especialista" (regras de domínio com ruído) dá a nota de cada par. O modelo não recebe as regras, só aprende com os pares.
-- **Explicação:** os pontos positivos e de atenção do card vêm das diferenças entre perfil e raça.
+### 1. Banco de dados
+O script `dados/preparar_dataset.js` cruza automaticamente os dois datasets do AKC pelo nome da raça e gera um banco com **187 raças**, cada uma com **14 notas originais de 1 a 5** (energia, brincadeira, estímulo mental, adaptabilidade, crianças, outros cães, estranhos, guarda, treinabilidade, latido, queda de pelo, escovação, baba, afeto) mais peso e altura. As notas não passam por nenhuma conversão para faixas. 45 raças comuns no Brasil ficam marcadas e são as recomendadas por padrão.
 
-### Resultados (perfis de validação)
+### 2. Rede neural de compatibilidade
+- **Tarefa:** dado um perfil de tutor e uma raça, prever a compatibilidade (0 a 1). Para recomendar, a rede pontua as raças e ordena.
+- **Entradas (23):** as 8 respostas do usuário + os **14 traços brutos do AKC e o peso** da raça. A rede não recebe nenhuma variável derivada por nós: precisa aprender sozinha quais traços importam para cada pergunta.
+- **Modelo:** MLP 23 → 24 → 12 → 1 (tanh nas camadas ocultas, sigmoide na saída), 889 parâmetros, escrita em JavaScript puro, com backpropagation, otimizador Adam e taxa de aprendizado decrescente.
+- **Dados de treino:** 500 perfis sintéticos de tutores (semente fixa), cada um cruzado com 40 raças sorteadas do banco: 20.000 pares. A validação usa 150 perfis que a rede nunca viu.
+- **Rótulos:** uma função de "especialista" aplica regras de domínio às notas do AKC (com ruído) para dar a nota de cada par. As escalas das respostas foram calibradas pelos quantis do próprio banco. A rede não vê as regras, só os pares.
+- **Explicação:** os pontos positivos e de atenção do card citam as notas do AKC da raça recomendada (ex.: "Queda de pelo 1/5 no AKC").
+
+### 3. k-means (aprendizado não supervisionado)
+Agrupa as 187 raças pelos traços do AKC padronizados, **sem nenhum rótulo nosso**. O número de grupos é escolhido pelo coeficiente de silhueta (k de 4 a 8), e cada grupo recebe um nome automático a partir dos traços que mais o distinguem da média (ex.: "Enérgicos e mentalmente exigentes"). O card mostra o grupo da raça recomendada e outras raças do mesmo grupo.
+
+### Resultados (perfis de validação, 45 raças comuns no Brasil)
 
 | Método | Erro médio | Top-1 | Top-3 |
 |---|---|---|---|
-| **Rede neural (nosso modelo)** | **1,5 pts** | **88%** | **99%** |
-| Modelo linear (sem camadas ocultas) | 9,2 pts | 12% | 48% |
-| Sempre as mesmas raças (média geral) | 13,4 pts | 12% | 48% |
-| Ranking aleatório | 31,4 pts | 4% | 10% |
+| **Rede neural (nosso modelo)** | **2,3 pts** | **57%** | **97%** |
+| Modelo linear (sem camadas ocultas) | 9,3 pts | 17% | 33% |
+| Sempre as mesmas raças (média geral) | 10,3 pts | 35% | 47% |
+| Ranking aleatório | 32,1 pts | 5% | 9% |
 
-Top-1 e Top-3: a raça nº 1 do modelo coincide com a nº 1 (ou está entre as 3 melhores) do especialista.
+Top-1 e Top-3: a raça nº 1 da rede coincide com a nº 1 (ou está entre as 3 melhores) do especialista. O top-1 é mais baixo porque várias raças costumam ficar quase empatadas para o mesmo perfil. No banco inteiro (187 raças), o top-3 é de 93%.
+
+k-means: 4 grupos (silhueta 0,12). A silhueta baixa indica que as raças formam um contínuo, não grupos muito separados — os grupos servem para orientar, não como categorias rígidas.
 
 ## Dados
 
 As características das raças vêm de dados públicos do American Kennel Club (AKC):
 
-- [tmfilho/akcdata](https://github.com/tmfilho/akcdata) (licença MIT): altura, peso, energia, treinabilidade e frequência de escovação.
-- [kkakey/dog_traits_AKC](https://github.com/kkakey/dog_traits_AKC): notas de 1 a 5 do AKC (convivência com crianças, adaptabilidade, abertura a estranhos, convivência com outros cães, estímulo mental). O repositório não declara licença.
+- [tmfilho/akcdata](https://github.com/tmfilho/akcdata) (licença MIT): 277 raças, com peso, altura, grupo e popularidade.
+- [kkakey/dog_traits_AKC](https://github.com/kkakey/dog_traits_AKC): 195 raças, com 14 notas de comportamento de 1 a 5. O repositório não declara licença.
 
-As variáveis do modelo (energia, espaço, tempo, experiência, sociabilidade) são derivadas desses dados por regras explícitas, documentadas no topo de `dados/preparar_dataset.js`.
+Raças que não casam entre as duas fontes ou têm dado faltando ficam de fora (o cruzamento é automático e reprodutível).
 
 ## Limitações
 
 - **Rótulos sintéticos:** não existe dataset público de "perfil de tutor → raça ideal". As métricas medem a concordância com as regras de especialista, não a satisfação real de tutores. A validação com tutores reais é o próximo passo.
-- **Dados do AKC:** são notas editoriais, não medições, e refletem o contexto americano. O Vira-lata Caramelo não existe no AKC e tem valores estimados; o Pastor Alemão e o Husky tiveram a sociabilidade e a convivência com crianças estimadas.
+- **Dados do AKC:** são notas editoriais, não medições, e refletem o contexto americano. O Vira-lata Caramelo não existe no AKC e tem notas estimadas por nós; o peso do Cane Corso veio vazio na fonte e foi preenchido pelo padrão da raça.
 - **Sem agressividade por raça:** usamos sociabilidade (abertura a estranhos e a outros cães) em vez de rotular raças como agressivas, porque o comportamento depende muito de socialização e criação.
-- **Treino a cada abertura:** os pesos não são salvos (cerca de 6 s). É determinístico por causa da semente.
-- **Botões "Buscar para Adoção/Criadores"** ainda não consultam fontes reais.
+- **Treino a cada abertura:** os pesos não são salvos (cerca de 10 a 15 s, enquanto o usuário responde). É determinístico por causa da semente.
+- **Busca de adoção/criadores:** os botões abrem uma busca na web com a raça e a cidade; não há integração direta com ONGs ou canis.
 
 > Adotar é um ato de amor: considere sempre abrigos e ONGs primeiro. A recomendação é uma orientação e não substitui a avaliação de um profissional.
 

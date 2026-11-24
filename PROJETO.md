@@ -8,6 +8,23 @@ Sistema inteligente que recomenda a raça de cão mais adequada para adoção/co
 
 ---
 
+## Estado atual: v2 (banco de dados completo)
+
+> As seções 2 a 5 abaixo descrevem a v1 (1ª entrega, tag `v1-entrega1`). O que mudou na v2:
+
+- **Banco unificado:** os dois datasets do AKC são cruzados automaticamente (187 raças, 14 notas originais de 1 a 5 + peso). Antes: 30 raças e 8 campos convertidos em faixas. O Pastor Alemão e o Husky deixaram de ser estimativa (estão no kkakey como "German Shepherd Dogs" e "Siberian Huskies").
+- **Rede neural sobre os dados brutos:** 23 entradas (8 respostas + 15 valores do AKC), sem variáveis derivadas por nós. MLP 23 → 24 → 12 → 1, 889 parâmetros, taxa de aprendizado decrescente. Cada perfil de treino é cruzado com 40 raças sorteadas (o treino continua leve com o banco inteiro).
+- **Professor calibrado pelos dados:** as respostas do usuário foram colocadas na escala das raças usando os quantis do banco (ex.: energia das raças vai de 0,25 a 1, mediana 0,67 → sedentário 0,45, moderado 0,68, muito ativo 1). Foi acrescentado um termo de afinidade de energia, porque sem ele cerca de 12 das 45 raças empatavam acima de 95% para o mesmo perfil.
+- **k-means:** agrupa as 187 raças pelos traços padronizados, k escolhido pela silhueta (4 grupos, silhueta 0,12), nomes automáticos pelos traços que mais distinguem cada grupo.
+- **Formulário com 8 perguntas:** + queda de pelo/alergia e latido (usam as colunas "Shedding Level" e "Barking Level").
+- **Recomendação:** por padrão entre 45 raças comuns no Brasil; opção para considerar as 187.
+- **Módulo de resposta:** justificativa com as notas do AKC, grupo do k-means, ranking top 10, botões que abrem busca de adoção/criadores com a cidade.
+- **Resultados (validação, 45 raças):** erro 2,3 pts, top-1 57%, top-3 97% (linear: 33%; aleatório: 9%). No banco inteiro: top-3 93%.
+
+**Próximo passo (entrega final, terça 08:00):** validação com relatos públicos de tutores anotados manualmente pela equipe (ver seção 6).
+
+---
+
 ## 1. Escopo da entrega
 
 A entrega final é um sistema inteligente composto por três módulos:

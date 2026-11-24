@@ -1,16 +1,19 @@
 /* PataCerta — Módulo de IA
-   Rede neural (MLP) treinada do zero no navegador, sem pesos pré-treinados.
+   Dois modelos treinados do zero no navegador, sem pesos pré-treinados, sobre o banco de raças do AKC:
 
-   Tarefa: dado (perfil do tutor, características da raça) -> compatibilidade entre 0 e 1.
-   Para recomendar, o modelo avalia todas as raças e ordena pela compatibilidade prevista.
+   A) Rede neural (MLP) de compatibilidade: (perfil do tutor, traços da raça) -> compatibilidade 0..1.
+      A rede recebe as NOTAS BRUTAS do AKC (14 traços de 1 a 5 + peso) e precisa descobrir sozinha
+      quais traços importam para cada pergunta do perfil.
+   B) k-means (não supervisionado) sobre os traços de todas as raças do banco: descobre grupos de raças
+      parecidas sem nenhum rótulo nosso. O número de grupos é escolhido pelo coeficiente de silhueta.
 
-   Pipeline:
-     1. gerarPerfis()      perfis sintéticos de tutores (aleatórios, semente fixa = reprodutível)
-     2. rotular()          "professor": conhecimento de especialista que dá o rótulo de compatibilidade (+ ruído)
-     3. montarAmostras()   cruza perfil x raça, vetoriza e separa treino/validação POR PERFIL
+   Pipeline da rede:
+     1. gerarPerfis()      perfis sintéticos de tutores (semente fixa = reprodutível)
+     2. rotular()          "professor": regras de especialista aplicadas aos dados do AKC (+ ruído)
+     3. montarAmostras()   cada perfil x uma amostra de raças do banco; treino/validação separados POR PERFIL
      4. Rede.treinar()     backpropagation + Adam, minibatches
-     5. avaliar()          MAE (pontos de %), e acerto top-1 / top-3 contra o professor em perfis nunca vistos
-     6. recomendar()       inferência usada pela interface
+     5. avaliar()          erro médio e acerto top-1 / top-3 contra o professor, em perfis nunca vistos, + baselines
+     6. recomendar()       inferência usada pela interface (+ explicação com os dados do AKC + grupo do k-means)
 
    Depende de window.RACAS (dados/racas.js). Expõe window.PataIA. */
 (function (global) {
@@ -19,12 +22,15 @@
   var CFG = {
     semente: 42,
     perfisTreino: 500,
-    perfisValidacao: 120,
+    racasPorPerfil: 40,   // amostra de raças por perfil no treino (mantém o treino leve com o banco inteiro)
+    perfisValidacao: 150,
     ruido: 0.03,          // desvio do ruído gaussiano nos rótulos (3 pontos de %)
-    camadas: [17, 24, 12, 1],
-    epocas: 18,
+    camadas: [23, 24, 12, 1],
+    epocas: 25,
     lote: 64,
-    lr: 0.01
+    lr: 0.01,
+    decaimento: 0.92,     // a taxa de aprendizado é multiplicada por este fator a cada época
+    kMin: 4, kMax: 8      // faixa de k testada no k-means (mínimo 4 grupos para ser útil ao usuário)
   };
 
   /* ---------- Utilidades ---------- */
@@ -42,13 +48,58 @@
     return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   }
   function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+  function pos(x) { return x > 0 ? x : 0; }
   function yieldUI() { return new Promise(function (r) { setTimeout(r, 0); }); }
+  function n5(v) { return (v - 1) / 4; }                       // nota 1-5 do AKC -> 0..1
+  function pesoN(kg) { return clamp(Math.log(kg / 2) / Math.log(45), 0, 1); } // 2 kg -> 0, 90 kg -> 1 (escala log)
+  function amostra(n, k, rand) {                                 // k índices distintos de 0..n-1
+    var idx = []; for (var i = 0; i < n; i++) idx.push(i);
+    for (var j = 0; j < k; j++) { var r = j + Math.floor(rand() * (n - j)), t = idx[j]; idx[j] = idx[r]; idx[r] = t; }
+    return idx.slice(0, k);
+  }
 
   var HOUSING_LABEL = { 1: 'apartamento pequeno', 2: 'apartamento grande', 3: 'casa sem quintal', 4: 'casa com quintal grande' };
   var ACTIVITY_LABEL = { 1: 'sedentário', 2: 'moderado', 3: 'muito ativo' };
   var TIME_LABEL = { 1: 'menos de 1h por dia', 2: '1 a 3h por dia', 3: 'mais de 3h por dia' };
-  var SOCIAL_LABEL = { 1: 'poucas visitas e pouco contato com outros cães', 2: 'visitas ocasionais e contato com outros cães às vezes', 3: 'muitas visitas e muito contato com outros cães' };
   var EXP_LABEL = { 1: 'nenhuma experiência', 2: 'experiência da infância', 3: 'experiência recente', 4: 'perfil de especialista' };
+  var GRUPO_AKC = { 'Sporting': 'Esportivo', 'Hound': 'Sabujos (caça)', 'Working': 'Trabalho', 'Terrier': 'Terrier', 'Toy': 'Companhia (toy)',
+    'Non-Sporting': 'Não esportivo', 'Herding': 'Pastoreio', 'Miscellaneous Class': 'Diversos', 'Foundation Stock Service': 'Em reconhecimento',
+    'Sem raça definida': 'Sem raça definida' };
+
+  /* ---------- Traços do AKC usados pela IA ---------- */
+  var TRACOS = ['energia', 'brincadeira', 'estimulo', 'adaptabilidade', 'criancas', 'outrosCaes', 'estranhos',
+                'guarda', 'treinabilidade', 'latido', 'pelo', 'escovacao', 'baba', 'afeto'];
+
+  // Vetor da raça: 14 notas normalizadas + peso. Usado pela rede e pelo k-means.
+  function vetorRaca(b) {
+    var v = TRACOS.map(function (k) { return n5(b.tracos[k]); });
+    v.push(pesoN(b.pesoKg));
+    return v;
+  }
+
+  // "Necessidades" da raça derivadas do AKC — usadas pelo professor e pela explicação (NÃO entram na rede).
+  function necessidades(b) {
+    var t = b.tracos, energia = 0.7 * n5(t.energia) + 0.3 * n5(t.brincadeira);
+    return {
+      energia: energia,
+      espaco: clamp(0.55 * pesoN(b.pesoKg) + 0.30 * energia + 0.15 * (1 - n5(t.adaptabilidade)), 0, 1),
+      tempo: 0.45 * energia + 0.35 * n5(t.estimulo) + 0.20 * n5(t.escovacao),
+      experiencia: 0.6 * (1 - n5(t.treinabilidade)) + 0.4 * n5(t.guarda),
+      social: (n5(t.estranhos) + n5(t.outrosCaes)) / 2,
+      criancas: n5(t.criancas),
+      latido: n5(t.latido),
+      pelo: n5(t.pelo)
+    };
+  }
+
+  // Perfil do usuário em 0..1
+  function perfilN(p) {
+    return {
+      atividade: (p.activity - 1) / 2, moradia: (p.housing - 1) / 3, tempo: (p.time - 1) / 2,
+      experiencia: (p.experience - 1) / 3, social: (p.social - 1) / 2, criancas: p.kids === 'sim' ? 1 : 0,
+      pelo: (p.pelo - 1) / 2, latido: (p.latido - 1) / 2
+    };
+  }
 
   /* ---------- 1. Perfis sintéticos ---------- */
   function gerarPerfis(n, rand) {
@@ -60,6 +111,8 @@
         time: 1 + Math.floor(rand() * 3),
         experience: 1 + Math.floor(rand() * 4),
         social: 1 + Math.floor(rand() * 3),
+        pelo: 1 + Math.floor(rand() * 3),
+        latido: 1 + Math.floor(rand() * 3),
         kids: rand() < 0.5 ? 'sim' : 'nao'
       });
     }
@@ -67,47 +120,56 @@
   }
 
   /* ---------- 2. Professor (rótulo de compatibilidade) ----------
-     Regras de especialista: cada descompasso entre perfil e raça gera uma penalidade.
-     O modelo NÃO recebe estas regras — só vê pares (entrada, rótulo) e precisa aprendê-las. */
+     Regras de especialista aplicadas às notas do AKC: cada descompasso entre o que a raça exige e o que
+     o tutor oferece gera uma penalidade (com uma pequena tolerância antes de penalizar).
+     A rede NÃO recebe estas regras nem as "necessidades" — só as notas brutas e o rótulo. */
+  // O que cada resposta "oferece" na mesma escala das necessidades das raças. Calibrado pelos quantis do banco:
+  // ex.: energia das raças vai de 0,25 (mín.) a 1 (máx.), mediana 0,67 -> sedentário 0,45 | moderado 0,68 | muito ativo 1.
+  var OFERTA = {
+    atividade: [0.45, 0.68, 1.0], moradia: [0.40, 0.53, 0.67, 0.80], tempo: [0.50, 0.70, 0.95],
+    experiencia: [0.30, 0.45, 0.60, 0.85], social: [0, 0.5, 0.85]
+  };
+
   function lacunas(p, b) {
+    var u = perfilN(p), r = necessidades(b);
     return {
-      moradia: b.space - p.housing,
-      energia: b.energy - p.activity,
-      tempo: b.time - p.time,
-      experiencia: b.exp - p.experience,
-      sociabilidade: p.social - b.social // >0: o usuário precisa de um cão mais sociável do que a raça costuma ser
+      u: u, r: r,
+      energia: r.energia - OFERTA.atividade[p.activity - 1],
+      espaco: r.espaco - OFERTA.moradia[p.housing - 1],
+      tempo: r.tempo - OFERTA.tempo[p.time - 1],
+      experiencia: r.experiencia - OFERTA.experiencia[p.experience - 1],
+      social: OFERTA.social[p.social - 1] - r.social
     };
   }
 
   function rotular(p, b) {
-    var g = lacunas(p, b), pen = 0;
-    pen += g.moradia > 0 ? g.moradia * 14 : -g.moradia * 2;
-    pen += g.energia > 0 ? g.energia * 20 : -g.energia * 8;
-    pen += g.tempo > 0 ? g.tempo * 16 : -g.tempo * 3;
-    pen += g.experiencia > 0 ? g.experiencia * 10 : -g.experiencia * 3;
-    if (g.sociabilidade > 0) pen += g.sociabilidade * 12;
-    if (p.kids === 'sim') pen += b.kids ? -3 : 14;
-    return clamp((100 - pen * 0.9) / 100, 0, 1);
+    var g = lacunas(p, b), u = g.u, r = g.r, pen = 0;
+    pen += pos(g.energia - 0.1) * 45 + pos(-g.energia - 0.1) * 40;   // raça agitada demais, ou calma demais para um tutor ativo
+    pen += Math.abs(g.energia) * 15;                                   // afinidade: quanto mais parecido o ritmo, melhor (desempata)
+    pen += pos(g.espaco - 0.05) * 60;
+    pen += pos(g.tempo - 0.05) * 50;
+    pen += pos(g.experiencia - 0.05) * 45;
+    pen += pos(g.social - 0.05) * 35;
+    if (u.criancas) pen += r.criancas < 0.75 ? (0.75 - r.criancas) * 40 : -3;
+    pen += u.latido * pos(r.latido - 0.25) * 30;
+    pen += u.pelo * pos(r.pelo - 0.25) * 30;
+    return clamp(1 - pen / 100, 0, 1);
   }
 
-  /* ---------- 3. Vetorização ----------
-     6 do perfil + 6 da raça + 5 diferenças (raça - perfil) = 17 entradas, todas em ~[0,1]/[-1,1]. */
-  function vetorizar(p, b) {
-    var a = (p.activity - 1) / 2, h = (p.housing - 1) / 3, t = (p.time - 1) / 2, e = (p.experience - 1) / 3;
-    var s = (p.social - 1) / 2, k = p.kids === 'sim' ? 1 : 0;
-    var be = (b.energy - 1) / 2, bs = (b.space - 1) / 3, bt = (b.time - 1) / 2, bx = (b.exp - 1) / 3;
-    var bo = (b.social - 1) / 2, bk = b.kids ? 1 : 0;
-    return [a, h, t, e, s, k,
-            be, bs, bt, bx, bo, bk,
-            be - a, bs - h, bt - t, bx - e, bo - s];
+  /* ---------- 3. Vetorização para a rede ----------
+     8 do perfil + 15 da raça (notas brutas do AKC normalizadas) = 23 entradas. */
+  function vetorizar(p, b, vb) {
+    var u = perfilN(p);
+    return [u.atividade, u.moradia, u.tempo, u.experiencia, u.social, u.criancas, u.pelo, u.latido]
+      .concat(vb || vetorRaca(b));
   }
 
-  function montarAmostras(perfis, racas, rand) {
+  function montarAmostras(perfis, racas, vetores, rand) {
     var X = [], Y = [];
     perfis.forEach(function (p) {
-      racas.forEach(function (b) {
-        X.push(vetorizar(p, b));
-        Y.push(clamp(rotular(p, b) + gauss(rand) * CFG.ruido, 0, 1));
+      amostra(racas.length, Math.min(CFG.racasPorPerfil, racas.length), rand).forEach(function (i) {
+        X.push(vetorizar(p, racas[i], vetores[i]));
+        Y.push(clamp(rotular(p, racas[i]) + gauss(rand) * CFG.ruido, 0, 1));
       });
     });
     return { X: X, Y: Y };
@@ -201,33 +263,133 @@
     return s / ds.X.length;
   }
 
-  // Em perfis de validação (nunca vistos): erro médio em pontos de % e concordância do ranking com o professor.
-  // `prever(p, b, i)` devolve a nota prevista (0-1) do perfil p para a raça b (índice i).
-  function avaliar(prever, perfis, racas) {
+  // `prever(p, i)` devolve a nota prevista (0-1) do perfil p para a raça de índice i.
+  // Ranking avaliado sobre `candidatos` (índices de raças), em perfis de validação nunca vistos.
+  function avaliar(prever, perfis, racas, candidatos) {
     var erro = 0, cont = 0, top1 = 0, top3 = 0;
     perfis.forEach(function (p) {
       var prev = [], ref = [];
-      racas.forEach(function (b, i) {
-        var yp = prever(p, b, i), yr = rotular(p, b);
+      candidatos.forEach(function (i) {
+        var yp = prever(p, i), yr = rotular(p, racas[i]);
         erro += Math.abs(yp - yr); cont++;
         prev.push({ i: i, v: yp }); ref.push({ i: i, v: yr });
       });
       prev.sort(function (a, b) { return b.v - a.v; });
       ref.sort(function (a, b) { return b.v - a.v; });
       if (prev[0].i === ref[0].i) top1++;
-      // top-3: a raça nº1 do modelo está entre as 3 melhores do professor? (empates não penalizam)
+      // top-3: a raça nº1 do modelo está entre as 3 melhores do professor? (empates por 0,02 não penalizam)
       var best3 = ref.slice(0, 3).map(function (r) { return r.i; });
-      if (best3.indexOf(prev[0].i) >= 0 || ref[0].v - ref.filter(function (r) { return r.i === prev[0].i; })[0].v < 0.02) top3++;
+      var notaRef = ref.filter(function (r) { return r.i === prev[0].i; })[0].v;
+      if (best3.indexOf(prev[0].i) >= 0 || ref[0].v - notaRef < 0.02) top3++;
     });
-    return {
-      maePontos: (erro / cont) * 100,
-      top1: top1 / perfis.length,
-      top3: top3 / perfis.length
-    };
+    return { maePontos: (erro / cont) * 100, top1: top1 / perfis.length, top3: top3 / perfis.length };
+  }
+
+  /* ---------- k-means (aprendizado não supervisionado sobre o banco) ---------- */
+  function dist2(a, b) { var s = 0; for (var i = 0; i < a.length; i++) { var d = a[i] - b[i]; s += d * d; } return s; }
+
+  function kmeans(X, k, rand) {
+    // inicialização k-means++: centros espalhados, sorteados com probabilidade proporcional à distância
+    var C = [X[Math.floor(rand() * X.length)].slice()];
+    while (C.length < k) {
+      var d = X.map(function (x) { return Math.min.apply(null, C.map(function (c) { return dist2(x, c); })); });
+      var tot = d.reduce(function (s, v) { return s + v; }, 0), r = rand() * tot, i = 0;
+      while (r > d[i] && i < X.length - 1) { r -= d[i]; i++; }
+      C.push(X[i].slice());
+    }
+    var rot = new Array(X.length).fill(-1);
+    for (var it = 0; it < 100; it++) {
+      var mudou = false;
+      X.forEach(function (x, i) {
+        var melhor = 0, dm = Infinity;
+        C.forEach(function (c, j) { var dd = dist2(x, c); if (dd < dm) { dm = dd; melhor = j; } });
+        if (rot[i] !== melhor) { rot[i] = melhor; mudou = true; }
+      });
+      if (!mudou) break;
+      C = C.map(function (c, j) {
+        var membros = X.filter(function (_, i) { return rot[i] === j; });
+        if (!membros.length) return c;
+        return c.map(function (_, f) { return membros.reduce(function (s, m) { return s + m[f]; }, 0) / membros.length; });
+      });
+    }
+    var inercia = X.reduce(function (s, x, i) { return s + dist2(x, C[rot[i]]); }, 0);
+    return { centros: C, rotulos: rot, inercia: inercia };
+  }
+
+  // Coeficiente de silhueta médio: quão bem cada raça está no próprio grupo vs. no grupo vizinho (-1 a 1).
+  function silhueta(X, rot, k) {
+    var soma = 0;
+    X.forEach(function (x, i) {
+      var somaG = new Array(k).fill(0), cont = new Array(k).fill(0);
+      X.forEach(function (y, j) { if (i !== j) { somaG[rot[j]] += Math.sqrt(dist2(x, y)); cont[rot[j]]++; } });
+      var a = cont[rot[i]] ? somaG[rot[i]] / cont[rot[i]] : 0, b = Infinity;
+      for (var g = 0; g < k; g++) if (g !== rot[i] && cont[g]) b = Math.min(b, somaG[g] / cont[g]);
+      soma += cont[rot[i]] ? (b - a) / Math.max(a, b) : 0;
+    });
+    return soma / X.length;
+  }
+
+  var ADJETIVOS = {
+    energia: ['enérgicos', 'calmos'], brincadeira: ['brincalhões', 'sérios'], estimulo: ['mentalmente exigentes', 'de pouca demanda mental'],
+    adaptabilidade: ['adaptáveis', 'pouco adaptáveis'], criancas: ['ótimos com crianças', 'pouco indicados para crianças'],
+    outrosCaes: ['sociáveis com outros cães', 'seletivos com outros cães'], estranhos: ['abertos a estranhos', 'reservados'],
+    guarda: ['protetores', 'pouco vigilantes'], treinabilidade: ['fáceis de treinar', 'independentes'], latido: ['latidores', 'silenciosos'],
+    pelo: ['que soltam muito pelo', 'que soltam pouco pelo'], escovacao: ['de pelagem trabalhosa', 'de pelagem fácil'],
+    baba: ['babões', 'que babam pouco'], afeto: ['muito afetuosos', 'mais independentes'], peso: ['grandes', 'pequenos']
+  };
+  var NOMES_VETOR = TRACOS.concat(['peso']);
+
+  // Nome do grupo = os 2 traços em que o centro mais se afasta da média do banco (em desvios-padrão).
+  function nomearGrupos(X, centros) {
+    var F = X[0].length, media = [], dp = [];
+    for (var f = 0; f < F; f++) {
+      media[f] = X.reduce(function (s, x) { return s + x[f]; }, 0) / X.length;
+      dp[f] = Math.sqrt(X.reduce(function (s, x) { return s + Math.pow(x[f] - media[f], 2); }, 0) / X.length) || 1;
+    }
+    return centros.map(function (c) {
+      var z = c.map(function (v, f) { return { f: f, z: (v - media[f]) / dp[f] }; })
+        .sort(function (a, b) { return Math.abs(b.z) - Math.abs(a.z); }).slice(0, 2);
+      var partes = z.map(function (o) { return ADJETIVOS[NOMES_VETOR[DIMS_KMEANS[o.f]]][o.z > 0 ? 0 : 1]; });
+      var nome = partes.join(' e ');
+      return nome.charAt(0).toUpperCase() + nome.slice(1);
+    });
+  }
+
+  // Vetores para o k-means: 13 dimensões padronizadas (z-score), para nenhum traço dominar a distância.
+  // "baba" e "afeto" ficam de fora: quase todas as raças têm a mesma nota, então só acrescentariam ruído.
+  var DIMS_KMEANS = NOMES_VETOR.map(function (n, i) { return n === 'baba' || n === 'afeto' ? -1 : i; }).filter(function (i) { return i >= 0; });
+  function padronizar(vetores) {
+    var V = vetores.map(function (v) { return DIMS_KMEANS.map(function (i) { return v[i]; }); }), F = V[0].length, media = [], dp = [];
+    for (var f = 0; f < F; f++) {
+      media[f] = V.reduce(function (s, x) { return s + x[f]; }, 0) / V.length;
+      dp[f] = Math.sqrt(V.reduce(function (s, x) { return s + Math.pow(x[f] - media[f], 2); }, 0) / V.length) || 1;
+    }
+    return V.map(function (x) { return x.map(function (v, f) { return (v - media[f]) / dp[f]; }); });
+  }
+
+  function agrupar(racas, vetoresBrutos) {
+    var vetores = padronizar(vetoresBrutos), melhor = null, testes = [];
+    for (var k = CFG.kMin; k <= CFG.kMax; k++) {
+      var rand = rng(CFG.semente + 100 + k), best = null;
+      for (var rep = 0; rep < 8; rep++) {           // várias inicializações; fica a de menor inércia
+        var r = kmeans(vetores, k, rand);
+        if (!best || r.inercia < best.inercia) best = r;
+      }
+      var s = silhueta(vetores, best.rotulos, k);
+      testes.push({ k: k, silhueta: s, inercia: best.inercia });
+      if (!melhor || s > melhor.silhueta) melhor = { k: k, silhueta: s, res: best };
+    }
+    var nomes = nomearGrupos(vetores, melhor.res.centros);
+    var grupos = nomes.map(function (nome, j) {
+      var membros = [];
+      melhor.res.rotulos.forEach(function (g, i) { if (g === j) membros.push(i); });
+      return { id: j, nome: nome, membros: membros };
+    });
+    return { k: melhor.k, silhueta: melhor.silhueta, testes: testes, grupos: grupos, rotulos: melhor.res.rotulos };
   }
 
   /* ---------- Treino (em fatias, para não travar a interface) ---------- */
-  var estado = { rede: null, metricas: null, curva: [] };
+  var estado = { rede: null, metricas: null, curva: [], racas: null, vetores: null, grupos: null };
 
   // Treina uma rede com minibatches. Usado para o MLP e para o baseline linear (rede sem camadas ocultas).
   async function ajustar(camadas, tr, va, rand, onPonto) {
@@ -239,7 +401,7 @@
       }
       var soma = 0, lotes = 0;
       for (var k = 0; k < ordem.length; k += CFG.lote) {
-        soma += rede.passoLote(tr.X, tr.Y, ordem.slice(k, k + CFG.lote), CFG.lr);
+        soma += rede.passoLote(tr.X, tr.Y, ordem.slice(k, k + CFG.lote), CFG.lr * Math.pow(CFG.decaimento, ep - 1));
         lotes++;
         if (lotes % 40 === 0) await yieldUI();
       }
@@ -253,33 +415,47 @@
 
   async function treinar(onProgresso) {
     var racas = global.RACAS, rand = rng(CFG.semente);
+    var vetores = racas.map(vetorRaca);
+    var t0 = Date.now();
+
+    // k-means sobre o banco inteiro (rápido: ~190 raças)
+    var grupos = agrupar(racas, vetores);
+    await yieldUI();
+
     var perfisTr = gerarPerfis(CFG.perfisTreino, rand);
     var perfisVa = gerarPerfis(CFG.perfisValidacao, rand);
-    var tr = montarAmostras(perfisTr, racas, rand);
-    var va = montarAmostras(perfisVa, racas, rand);
-    var t0 = Date.now();
+    var tr = montarAmostras(perfisTr, racas, vetores, rand);
+    var va = montarAmostras(perfisVa, racas, vetores, rand);
 
     var mlp = await ajustar(CFG.camadas, tr, va, rand, function (pt) { if (onProgresso) onProgresso(pt, CFG.epocas); });
     var rede = mlp.rede;
-    estado.curva = mlp.curva;
 
-    // Baselines, avaliados nos mesmos perfis de validação, para mostrar que o MLP aprendeu algo além do trivial.
+    // Ranking avaliado nas raças comuns no Brasil (o que o usuário vê por padrão) e no banco inteiro.
+    var brasil = [], todas = [];
+    racas.forEach(function (b, i) { todas.push(i); if (b.brasil) brasil.push(i); });
+    var prevMlp = function (p, i) { return rede.prever(vetorizar(p, racas[i], vetores[i])); };
+
+    // Baselines, nos mesmos perfis de validação, para mostrar que o MLP aprendeu algo além do trivial.
     var linear = await ajustar([CFG.camadas[0], 1], tr, va, rng(CFG.semente + 1), null);
     var mediaPorRaca = racas.map(function (b) {
       return perfisTr.reduce(function (s, p) { return s + rotular(p, b); }, 0) / perfisTr.length;
     });
     var sorteio = rng(CFG.semente + 2);
     var baselines = [
-      Object.assign({ nome: 'Ranking aleatório' }, avaliar(function () { return sorteio(); }, perfisVa, racas)),
-      Object.assign({ nome: 'Sempre as mesmas raças (média geral)' }, avaliar(function (p, b, i) { return mediaPorRaca[i]; }, perfisVa, racas)),
-      Object.assign({ nome: 'Modelo linear (sem camadas ocultas)' }, avaliar(function (p, b) { return linear.rede.prever(vetorizar(p, b)); }, perfisVa, racas))
+      Object.assign({ nome: 'Ranking aleatório' }, avaliar(function () { return sorteio(); }, perfisVa, racas, brasil)),
+      Object.assign({ nome: 'Sempre as mesmas raças (média geral)' }, avaliar(function (p, i) { return mediaPorRaca[i]; }, perfisVa, racas, brasil)),
+      Object.assign({ nome: 'Modelo linear (sem camadas ocultas)' }, avaliar(function (p, i) { return linear.rede.prever(vetorizar(p, racas[i], vetores[i])); }, perfisVa, racas, brasil))
     ];
 
-    estado.rede = rede;
-    estado.metricas = Object.assign(avaliar(function (p, b) { return rede.prever(vetorizar(p, b)); }, perfisVa, racas), {
+    estado.rede = rede; estado.racas = racas; estado.vetores = vetores; estado.grupos = grupos; estado.curva = mlp.curva;
+    var todasMetr = avaliar(prevMlp, perfisVa, racas, todas);
+    estado.metricas = Object.assign(avaliar(prevMlp, perfisVa, racas, brasil), {
+      bancoInteiro: todasMetr,
       baselines: baselines,
-      amostrasTreino: tr.X.length,
-      amostrasValidacao: va.X.length,
+      kmeans: { k: grupos.k, silhueta: grupos.silhueta, testes: grupos.testes,
+                grupos: grupos.grupos.map(function (g) { return { nome: g.nome, tamanho: g.membros.length }; }) },
+      racasTotal: racas.length, racasBrasil: brasil.length,
+      amostrasTreino: tr.X.length, amostrasValidacao: va.X.length,
       parametros: CFG.camadas.slice(0, -1).reduce(function (s, n, l) { return s + n * CFG.camadas[l + 1] + CFG.camadas[l + 1]; }, 0),
       segundos: (Date.now() - t0) / 1000,
       curva: estado.curva
@@ -288,38 +464,70 @@
   }
 
   /* ---------- 6. Inferência + explicação ---------- */
+  function nota(b, k) { return b.tracos[k] + '/5'; }
+
   function fatores(p, b) {
-    var g = lacunas(p, b), f = [];
-    if (g.moradia > 0) f.push({ ok: false, text: 'O ' + b.name + ' costuma precisar de mais espaço do que seu(sua) ' + HOUSING_LABEL[p.housing] + ' oferece — passeios extras ajudam a compensar.' });
-    else f.push({ ok: true, text: 'Seu(sua) ' + HOUSING_LABEL[p.housing] + ' comporta bem o porte e a energia dessa raça.' });
+    var g = lacunas(p, b), u = g.u, f = [], t = b.tracos, kg = Math.round(b.pesoKg);
+    if (g.energia > 0.1) f.push({ ok: false, text: 'Energia ' + nota(b, 'energia') + ' e brincadeira ' + nota(b, 'brincadeira') + ' no AKC: mais agitado que o seu ritmo ' + ACTIVITY_LABEL[p.activity] + ' — reserve passeios e brincadeiras diários.' });
+    else if (g.energia < -0.1 && p.activity === 3) f.push({ ok: false, text: 'Energia ' + nota(b, 'energia') + ' no AKC: mais tranquilo que o seu ritmo ' + ACTIVITY_LABEL[p.activity] + ' — pode não acompanhar treinos longos.' });
+    else f.push({ ok: true, text: 'Energia ' + nota(b, 'energia') + ' no AKC: combina com o seu ritmo ' + ACTIVITY_LABEL[p.activity] + '.' });
 
-    if (g.energia === 0) f.push({ ok: true, text: 'O nível de energia da raça combina com o seu perfil ' + ACTIVITY_LABEL[p.activity] + '.' });
-    else if (g.energia > 0) f.push({ ok: false, text: 'Ele tem mais energia que o seu ritmo ' + ACTIVITY_LABEL[p.activity] + ' — reserve brincadeiras e passeios diários.' });
-    else f.push({ ok: true, text: 'A raça é mais tranquila que o seu ritmo ' + ACTIVITY_LABEL[p.activity] + ', então acompanha você sem estresse.' });
+    if (g.espaco > 0.05) f.push({ ok: false, text: 'Porte (~' + kg + ' kg) e adaptabilidade ' + nota(b, 'adaptabilidade') + ': costuma precisar de mais espaço do que seu(sua) ' + HOUSING_LABEL[p.housing] + ' oferece.' });
+    else f.push({ ok: true, text: 'Porte (~' + kg + ' kg) e adaptabilidade ' + nota(b, 'adaptabilidade') + ': cabe bem no(a) seu(sua) ' + HOUSING_LABEL[p.housing] + '.' });
 
-    if (g.tempo > 0) f.push({ ok: false, text: 'A raça pede mais tempo de dedicação do que os ' + TIME_LABEL[p.time] + ' que você tem. Pense em passeador ou creche.' });
-    else f.push({ ok: true, text: 'Seu tempo disponível (' + TIME_LABEL[p.time] + ') atende bem às necessidades dela.' });
+    if (g.tempo > 0.05) f.push({ ok: false, text: 'Pede bastante dedicação (estímulo mental ' + nota(b, 'estimulo') + ', escovação ' + nota(b, 'escovacao') + ') — mais do que ' + TIME_LABEL[p.time] + '. Pense em passeador ou creche.' });
+    else f.push({ ok: true, text: 'Seu tempo disponível (' + TIME_LABEL[p.time] + ') atende à demanda da raça (estímulo mental ' + nota(b, 'estimulo') + ').' });
 
-    if (g.experiencia > 0) f.push({ ok: false, text: 'Essa raça costuma exigir mais experiência de manejo — vale contar com um adestrador positivo.' });
-    else f.push({ ok: true, text: 'Com ' + EXP_LABEL[p.experience] + ', você está preparado(a) para lidar com o temperamento dela.' });
+    if (g.experiencia > 0.05) f.push({ ok: false, text: 'Treinabilidade ' + nota(b, 'treinabilidade') + ' e instinto de guarda ' + nota(b, 'guarda') + ': costuma exigir tutor experiente — conte com um adestrador positivo.' });
+    else f.push({ ok: true, text: 'Treinabilidade ' + nota(b, 'treinabilidade') + ': compatível com ' + EXP_LABEL[p.experience] + '.' });
 
-    if (g.sociabilidade > 0) f.push({ ok: false, text: 'Essa raça tende a ser mais reservada com visitas e outros cães do que a sua rotina social pede — exige socialização desde cedo e apresentações gradativas.' });
-    else f.push({ ok: true, text: 'O temperamento da raça combina com a sua vida social (' + SOCIAL_LABEL[p.social] + ').' });
+    if (g.social > 0.05) f.push({ ok: false, text: 'Abertura a estranhos ' + nota(b, 'estranhos') + ' e convívio com outros cães ' + nota(b, 'outrosCaes') + ': tende a ser mais reservado do que a sua rotina social pede — socialize desde cedo.' });
+    else f.push({ ok: true, text: 'Abertura a estranhos ' + nota(b, 'estranhos') + ' e convívio com outros cães ' + nota(b, 'outrosCaes') + ': combina com a sua vida social.' });
 
-    if (p.kids === 'sim') {
-      f.push(b.kids
-        ? { ok: true, text: 'Tem bom histórico de convivência com crianças e outros animais.' }
-        : { ok: false, text: 'Exige socialização cuidadosa e supervisão com crianças pequenas e outros pets.' });
-    }
+    if (u.criancas) f.push(g.r.criancas >= 0.75
+      ? { ok: true, text: 'Bom com crianças: ' + nota(b, 'criancas') + ' no AKC.' }
+      : { ok: false, text: 'Bom com crianças: ' + nota(b, 'criancas') + ' no AKC — exige supervisão e socialização cuidadosa.' });
+
+    if (u.latido > 0) f.push(t.latido >= 3
+      ? { ok: false, text: 'Nível de latido ' + nota(b, 'latido') + ' no AKC — pode incomodar vizinhos.' }
+      : { ok: true, text: 'Nível de latido ' + nota(b, 'latido') + ' no AKC — costuma ser silencioso.' });
+
+    if (u.pelo > 0) f.push(t.pelo >= 3
+      ? { ok: false, text: 'Queda de pelo ' + nota(b, 'pelo') + ' no AKC — atenção se houver alergia.' }
+      : { ok: true, text: 'Queda de pelo ' + nota(b, 'pelo') + ' no AKC — solta pouco pelo.' });
     return f;
   }
 
-  function recomendar(p) {
+  // Descrição automática para raças sem texto curado, a partir dos dados do banco.
+  function descrever(b) {
+    if (b.why) return b.why;
+    var t = b.tracos, destaque = [];
+    if (t.energia >= 4) destaque.push('bastante energia'); else if (t.energia <= 2) destaque.push('temperamento calmo');
+    if (t.treinabilidade >= 4) destaque.push('facilidade de treino'); else if (t.treinabilidade <= 2) destaque.push('personalidade independente');
+    if (t.guarda >= 4) destaque.push('instinto protetor');
+    if (t.criancas >= 4) destaque.push('boa convivência com crianças');
+    return 'Raça do grupo ' + (GRUPO_AKC[b.grupo] || b.grupo) + ' do AKC, com cerca de ' + Math.round(b.pesoKg) + ' kg' +
+      (destaque.length ? ', conhecida por ' + destaque.join(', ') : '') + '.';
+  }
+
+  function grupoDe(i) {
+    var g = estado.grupos, id = g.rotulos[i];
+    return { nome: g.grupos[id].nome, membros: g.grupos[id].membros.map(function (j) { return estado.racas[j]; }) };
+  }
+
+  // opcoes.todas: incluir as raças pouco comuns no Brasil (padrão: só as comuns no Brasil)
+  function recomendar(p, opcoes) {
     if (!estado.rede) throw new Error('Modelo ainda não treinado.');
-    return global.RACAS.map(function (b) {
-      var bruto = estado.rede.prever(vetorizar(p, b));
-      return { breed: b, score: Math.round(clamp(bruto * 100, 45, 98)), bruto: bruto, factors: fatores(p, b) };
-    }).sort(function (a, b) { return b.bruto - a.bruto; });
+    var todas = opcoes && opcoes.todas, out = [];
+    estado.racas.forEach(function (b, i) {
+      if (!todas && !b.brasil) return;
+      var bruto = estado.rede.prever(vetorizar(p, b, estado.vetores[i]));
+      out.push({ breed: b, indice: i, score: Math.round(clamp(bruto * 100, 45, 98)), bruto: bruto });
+    });
+    out.sort(function (a, b) { return b.bruto - a.bruto; });
+    // explicação e grupo só para o topo (o resto da lista é só ranking)
+    out.slice(0, 10).forEach(function (r) { r.factors = fatores(p, r.breed); r.grupo = grupoDe(r.indice); r.descricao = descrever(r.breed); });
+    return out;
   }
 
   var pronto = null;
@@ -328,6 +536,7 @@
     treinar: treinar,
     iniciar: function (onProgresso) { return pronto || (pronto = treinar(onProgresso)); },
     recomendar: recomendar,
+    rotular: rotular,
     get metricas() { return estado.metricas; }
   };
 })(window);

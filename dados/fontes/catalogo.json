@@ -3,369 +3,560 @@
   "nome": "Galgo",
   "akc": "Greyhound",
   "kkakey": "Greyhounds",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#d9c2a3",
   "dark": "#b89a74",
   "light": "#f1e4d0",
   "bg": "#dbeafe",
-  "why": "Apesar da fama de corredor, o Galgo é calmo, silencioso e dorme boa parte do dia dentro de casa — ótimo para quem quer um companheiro afetuoso sem exigir um quintal enorme."
+  "why": "Apesar da fama de corredor, o Galgo é calmo, silencioso e dorme boa parte do dia dentro de casa — ótimo para quem quer um companheiro afetuoso sem exigir um quintal enorme.",
+  "brasil": true
  },
  {
   "nome": "Shih Tzu",
   "akc": "Shih Tzu",
   "kkakey": "Shih Tzu",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#f3e7d3",
   "dark": "#8b6b4a",
   "light": "#fff7ea",
   "bg": "#fef3c7",
-  "why": "Pequeno, dócil e adaptável, o Shih Tzu vive feliz em espaços compactos e adora companhia, com exigência de exercício baixa."
+  "why": "Pequeno, dócil e adaptável, o Shih Tzu vive feliz em espaços compactos e adora companhia, com exigência de exercício baixa.",
+  "brasil": true
  },
  {
   "nome": "Pug",
   "akc": "Pug",
   "kkakey": "Pugs",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#e8d2a8",
   "dark": "#3f3a36",
   "light": "#4b4540",
   "bg": "#fde8d4",
-  "why": "Brincalhão e carinhoso, o Pug é um clássico de apartamento: precisa de passeios leves e muita atenção, sempre com cuidado no calor."
+  "why": "Brincalhão e carinhoso, o Pug é um clássico de apartamento: precisa de passeios leves e muita atenção, sempre com cuidado no calor.",
+  "brasil": true
  },
  {
   "nome": "Bulldog Francês",
   "akc": "French Bulldog",
   "kkakey": "French Bulldogs",
-  "kidsManual": true,
   "ear": "pointy",
   "fur": "#d8d2c8",
   "dark": "#6b6258",
   "light": "#efeae2",
   "bg": "#e0f2fe",
-  "why": "Companheiro e bem-humorado, o Bulldog Francês se adapta a espaços pequenos, mas pede atenção à saúde respiratória e ao calor."
+  "why": "Companheiro e bem-humorado, o Bulldog Francês se adapta a espaços pequenos, mas pede atenção à saúde respiratória e ao calor.",
+  "brasil": true
  },
  {
   "nome": "Cavalier King Charles",
   "akc": "Cavalier King Charles Spaniel",
   "kkakey": "Cavalier King Charles Spaniels",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#fff3e3",
   "dark": "#b4572b",
   "light": "#fffaf2",
   "bg": "#ffedd5",
-  "why": "Gentil e sociável, o Cavalier é famoso por se dar bem com todo mundo — crianças, idosos e outros pets."
+  "why": "Gentil e sociável, o Cavalier é famoso por se dar bem com todo mundo — crianças, idosos e outros pets.",
+  "brasil": true
  },
  {
   "nome": "Poodle",
   "akc": "Poodle (Toy)",
   "kkakey": "Poodles",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#f5f0e8",
   "dark": "#d6cbb8",
   "light": "#ffffff",
   "bg": "#e0e7ff",
-  "why": "Inteligente e fácil de treinar, o Poodle aprende rápido, solta pouco pelo e se adapta bem a diferentes rotinas."
+  "why": "Inteligente e fácil de treinar, o Poodle aprende rápido, solta pouco pelo e se adapta bem a diferentes rotinas.",
+  "brasil": true
  },
  {
   "nome": "Vira-lata Caramelo",
   "akc": null,
   "kkakey": null,
-  "kidsManual": true,
-  "manual": {
-   "energy": 2,
-   "space": 2,
-   "time": 2,
-   "exp": 1,
-   "social": 2
-  },
   "ear": "floppy",
   "fur": "#d9a05b",
   "dark": "#a8702f",
   "light": "#f2cf9b",
   "bg": "#fef9c3",
-  "why": "Resistente, esperto e cheio de personalidade, o caramelo costuma ser saudável e adaptável — e há milhares esperando adoção."
+  "why": "Resistente, esperto e cheio de personalidade, o caramelo costuma ser saudável e adaptável — e há milhares esperando adoção.",
+  "tracosManuais": {
+   "energia": 3,
+   "brincadeira": 4,
+   "estimulo": 3,
+   "adaptabilidade": 4,
+   "criancas": 4,
+   "outrosCaes": 4,
+   "estranhos": 3,
+   "guarda": 3,
+   "treinabilidade": 4,
+   "latido": 3,
+   "pelo": 3,
+   "escovacao": 2,
+   "baba": 1,
+   "afeto": 5
+  },
+  "pesoKg": 15,
+  "alturaCm": 48,
+  "brasil": true
  },
  {
   "nome": "Beagle",
   "akc": "Beagle",
   "kkakey": "Beagles",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#e0b27a",
   "dark": "#7a4a24",
   "light": "#fbf1e0",
   "bg": "#dcfce7",
-  "why": "Curioso e animado, o Beagle adora farejar e passear; exige passeios regulares e cercas seguras."
+  "why": "Curioso e animado, o Beagle adora farejar e passear; exige passeios regulares e cercas seguras.",
+  "brasil": true
  },
  {
   "nome": "Labrador",
   "akc": "Labrador Retriever",
   "kkakey": "Retrievers (Labrador)",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#e6c27a",
   "dark": "#c49a4a",
   "light": "#f6e3b4",
   "bg": "#d1fae5",
-  "why": "Amigável, paciente e fácil de treinar, o Labrador é ótimo para famílias e para quem gosta de atividade ao ar livre."
+  "why": "Amigável, paciente e fácil de treinar, o Labrador é ótimo para famílias e para quem gosta de atividade ao ar livre.",
+  "brasil": true
  },
  {
   "nome": "Golden Retriever",
   "akc": "Golden Retriever",
   "kkakey": "Retrievers (Golden)",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#e8b765",
   "dark": "#c0893a",
   "light": "#f7d99a",
   "bg": "#fef3c7",
-  "why": "Doce, leal e sociável, o Golden é um parceiro de aventuras que adora brincar e conviver com crianças."
+  "why": "Doce, leal e sociável, o Golden é um parceiro de aventuras que adora brincar e conviver com crianças.",
+  "brasil": true
  },
  {
   "nome": "Pastor Alemão",
   "akc": "German Shepherd Dog",
-  "kkakey": null,
-  "kidsManual": true,
+  "kkakey": "German Shepherd Dogs",
   "ear": "pointy",
   "fur": "#c89a5b",
   "dark": "#2f2a26",
   "light": "#e5c995",
   "bg": "#e0f2fe",
   "why": "Inteligente, protetor e dedicado, o Pastor Alemão brilha com tutores experientes, rotina de exercício intensa e bastante espaço.",
-  "socialManual": 1
+  "brasil": true
  },
  {
   "nome": "Border Collie",
   "akc": "Border Collie",
   "kkakey": "Border Collies",
-  "kidsManual": false,
   "ear": "floppy",
   "fur": "#f8f8f8",
   "dark": "#2b2b2b",
   "light": "#ffffff",
   "bg": "#dbeafe",
-  "why": "Considerado um dos cães mais inteligentes, o Border Collie precisa de tarefas, esportes e estímulo mental o dia todo."
+  "why": "Considerado um dos cães mais inteligentes, o Border Collie precisa de tarefas, esportes e estímulo mental o dia todo.",
+  "brasil": true
  },
  {
   "nome": "Husky Siberiano",
   "akc": "Siberian Husky",
-  "kkakey": null,
-  "kidsManual": false,
+  "kkakey": "Siberian Huskies",
   "ear": "pointy",
   "fur": "#e9edf2",
   "dark": "#4a5563",
   "light": "#ffffff",
   "bg": "#cffafe",
   "why": "Enérgico e independente, o Husky é ideal para esportistas com muito espaço e experiência em treinamento.",
-  "socialManual": 3
+  "brasil": true
  },
  {
   "nome": "Yorkshire Terrier",
   "akc": "Yorkshire Terrier",
   "kkakey": "Yorkshire Terriers",
-  "kidsManual": false,
   "ear": "pointy",
   "fur": "#9a7b5a",
   "dark": "#5b4630",
   "light": "#d9b98c",
   "bg": "#fde8d4",
-  "why": "Pequeno e cheio de personalidade, o Yorkshire é ótimo para apartamentos, mas é delicado e pede cuidado com crianças muito pequenas."
+  "why": "Pequeno e cheio de personalidade, o Yorkshire é ótimo para apartamentos, mas é delicado e pede cuidado com crianças muito pequenas.",
+  "brasil": true
  },
  {
   "nome": "Maltês",
   "akc": "Maltese",
   "kkakey": "Maltese",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#fbf8f3",
   "dark": "#efe6d8",
   "light": "#ffffff",
   "bg": "#e0e7ff",
-  "why": "Dócil, carinhoso e de pelagem que quase não solta, o Maltês é um companheiro de colo que se contenta com passeios curtos."
+  "why": "Dócil, carinhoso e de pelagem que quase não solta, o Maltês é um companheiro de colo que se contenta com passeios curtos.",
+  "brasil": true
  },
  {
   "nome": "Bichon Frisé",
   "akc": "Bichon Frise",
   "kkakey": "Bichons Frises",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#ffffff",
   "dark": "#ece4d6",
   "light": "#ffffff",
   "bg": "#fef3c7",
-  "why": "Alegre e sociável, o Bichon Frisé se dá bem com famílias, solta pouco pelo e adora brincar sem exigir grandes espaços."
+  "why": "Alegre e sociável, o Bichon Frisé se dá bem com famílias, solta pouco pelo e adora brincar sem exigir grandes espaços.",
+  "brasil": true
  },
  {
   "nome": "Dachshund (Salsicha)",
   "akc": "Dachshund",
   "kkakey": "Dachshunds",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#a5602f",
   "dark": "#6b3a17",
   "light": "#d49a63",
   "bg": "#ffedd5",
-  "why": "Corajoso e divertido, o Salsicha se adapta a apartamentos; é preciso evitar escadas e pulos para proteger a coluna."
+  "why": "Corajoso e divertido, o Salsicha se adapta a apartamentos; é preciso evitar escadas e pulos para proteger a coluna.",
+  "brasil": true
  },
  {
   "nome": "Schnauzer Miniatura",
   "akc": "Miniature Schnauzer",
   "kkakey": "Miniature Schnauzers",
-  "kidsManual": true,
   "ear": "pointy",
   "fur": "#8f979f",
   "dark": "#4b5259",
   "light": "#e5e7eb",
   "bg": "#e0f2fe",
-  "why": "Esperto, alerta e leal, o Schnauzer Miniatura é compacto, solta pouco pelo e aprende rápido com treino consistente."
+  "why": "Esperto, alerta e leal, o Schnauzer Miniatura é compacto, solta pouco pelo e aprende rápido com treino consistente.",
+  "brasil": true
  },
  {
   "nome": "Lulu da Pomerânia",
   "akc": "Pomeranian",
   "kkakey": "Pomeranians",
-  "kidsManual": false,
   "ear": "pointy",
   "fur": "#e59a45",
   "dark": "#b8671e",
   "light": "#f6c98f",
   "bg": "#fef9c3",
-  "why": "Pequeno, animado e muito apegado ao tutor, o Lulu vive bem em apartamentos, com escovação frequente e pouca tolerância a crianças brincalhonas demais."
+  "why": "Pequeno, animado e muito apegado ao tutor, o Lulu vive bem em apartamentos, com escovação frequente e pouca tolerância a crianças brincalhonas demais.",
+  "brasil": true
  },
  {
   "nome": "Cocker Spaniel",
   "akc": "Cocker Spaniel",
   "kkakey": "Spaniels (Cocker)",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#c98a4b",
   "dark": "#8a5326",
   "light": "#ecc79a",
   "bg": "#dcfce7",
-  "why": "Afetuoso e alegre, o Cocker se dá bem com crianças e adora passeios, mas precisa de cuidado frequente com orelhas e pelagem."
+  "why": "Afetuoso e alegre, o Cocker se dá bem com crianças e adora passeios, mas precisa de cuidado frequente com orelhas e pelagem.",
+  "brasil": true
  },
  {
   "nome": "Jack Russell Terrier",
   "akc": "Parson Russell Terrier",
   "kkakey": "Parson Russell Terriers",
-  "kidsManual": false,
   "ear": "floppy",
   "fur": "#fafafa",
   "dark": "#a8662d",
   "light": "#ffffff",
   "bg": "#d1fae5",
-  "why": "Pequeno no tamanho e enorme na energia, o Jack Russell exige atividade e estímulo mental intensos — ideal para quem tem rotina ativa."
+  "why": "Pequeno no tamanho e enorme na energia, o Jack Russell exige atividade e estímulo mental intensos — ideal para quem tem rotina ativa.",
+  "brasil": true
  },
  {
   "nome": "Boxer",
   "akc": "Boxer",
   "kkakey": "Boxers",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#c9884a",
   "dark": "#6b3d1c",
   "light": "#e6bd8a",
   "bg": "#ffedd5",
-  "why": "Brincalhão, leal e protetor, o Boxer adora crianças e atividade física, mas precisa de espaço e de treino desde filhote."
+  "why": "Brincalhão, leal e protetor, o Boxer adora crianças e atividade física, mas precisa de espaço e de treino desde filhote.",
+  "brasil": true
  },
  {
   "nome": "Rottweiler",
   "akc": "Rottweiler",
   "kkakey": "Rottweilers",
-  "kidsManual": false,
   "ear": "floppy",
   "fur": "#3a322d",
   "dark": "#1f1a17",
   "light": "#b8793c",
   "bg": "#e0e7ff",
-  "why": "Forte, leal e protetor, o Rottweiler é excelente com tutores experientes, socialização cuidadosa e bastante espaço."
+  "why": "Forte, leal e protetor, o Rottweiler é excelente com tutores experientes, socialização cuidadosa e bastante espaço.",
+  "brasil": true
  },
  {
   "nome": "Dálmata",
   "akc": "Dalmatian",
   "kkakey": "Dalmatians",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#fcfcfc",
   "dark": "#2b2b2b",
   "light": "#ffffff",
   "bg": "#dbeafe",
-  "why": "Atlético e brincalhão, o Dálmata precisa de muito exercício diário e espaço para gastar a energia — ótimo para famílias ativas."
+  "why": "Atlético e brincalhão, o Dálmata precisa de muito exercício diário e espaço para gastar a energia — ótimo para famílias ativas.",
+  "brasil": true
  },
  {
   "nome": "Chihuahua",
   "akc": "Chihuahua",
   "kkakey": "Chihuahuas",
-  "kidsManual": false,
   "ear": "pointy",
   "fur": "#e3c08d",
   "dark": "#b98a4e",
   "light": "#f6e4c5",
   "bg": "#fde8d4",
-  "why": "Minúsculo e corajoso, o Chihuahua é um companheiro de colo que vive bem em qualquer apartamento, mas é frágil e pede cuidado com crianças pequenas."
+  "why": "Minúsculo e corajoso, o Chihuahua é um companheiro de colo que vive bem em qualquer apartamento, mas é frágil e pede cuidado com crianças pequenas.",
+  "brasil": true
  },
  {
   "nome": "Lhasa Apso",
   "akc": "Lhasa Apso",
   "kkakey": "Lhasa Apsos",
-  "kidsManual": true,
   "ear": "floppy",
   "fur": "#cdb08a",
   "dark": "#8c6a45",
   "light": "#eadcc3",
   "bg": "#e0e7ff",
-  "why": "Independente e atento, o Lhasa Apso é um pequeno guardião tranquilo, adaptado à vida em apartamento e com pelagem que pede escovação frequente."
+  "why": "Independente e atento, o Lhasa Apso é um pequeno guardião tranquilo, adaptado à vida em apartamento e com pelagem que pede escovação frequente.",
+  "brasil": true
  },
  {
   "nome": "Pinscher Miniatura",
   "akc": "Miniature Pinscher",
   "kkakey": "Miniature Pinschers",
-  "kidsManual": false,
   "ear": "pointy",
   "fur": "#3b2f2a",
   "dark": "#231b17",
   "light": "#b8793c",
   "bg": "#fef9c3",
-  "why": "Cheio de energia e atitude, o Pinscher é pequeno no tamanho e grande na personalidade; precisa de brincadeiras diárias e socialização."
+  "why": "Cheio de energia e atitude, o Pinscher é pequeno no tamanho e grande na personalidade; precisa de brincadeiras diárias e socialização.",
+  "brasil": true
  },
  {
   "nome": "Corgi Pembroke",
   "akc": "Pembroke Welsh Corgi",
   "kkakey": "Pembroke Welsh Corgis",
-  "kidsManual": true,
   "ear": "pointy",
   "fur": "#e0a15a",
   "dark": "#b8702f",
   "light": "#ffffff",
   "bg": "#dcfce7",
-  "why": "Inteligente, alegre e de pernas curtas, o Corgi adora brincar e aprender truques, mas pede atenção ao peso e à coluna."
+  "why": "Inteligente, alegre e de pernas curtas, o Corgi adora brincar e aprender truques, mas pede atenção ao peso e à coluna.",
+  "brasil": true
  },
  {
   "nome": "Doberman",
   "akc": "Doberman Pinscher",
   "kkakey": "Doberman Pinschers",
-  "kidsManual": true,
   "ear": "pointy",
   "fur": "#2b2522",
   "dark": "#171311",
   "light": "#b8793c",
   "bg": "#e0f2fe",
-  "why": "Leal, atlético e muito treinável, o Doberman é um parceiro dedicado para tutores ativos, com espaço, treino consistente e socialização."
+  "why": "Leal, atlético e muito treinável, o Doberman é um parceiro dedicado para tutores ativos, com espaço, treino consistente e socialização.",
+  "brasil": true
  },
  {
   "nome": "Akita",
   "akc": "Akita",
   "kkakey": "Akitas",
-  "kidsManual": false,
   "ear": "pointy",
   "fur": "#d9a05b",
   "dark": "#8c5a22",
   "light": "#ffffff",
   "bg": "#ffedd5",
-  "why": "Digno, leal e independente, o Akita é um cão forte que funciona melhor com tutores experientes, muito espaço e socialização desde cedo."
+  "why": "Digno, leal e independente, o Akita é um cão forte que funciona melhor com tutores experientes, muito espaço e socialização desde cedo.",
+  "brasil": true
+ },
+ {
+  "nome": "Bulldog Inglês",
+  "akc": "Bulldog",
+  "kkakey": "Bulldogs",
+  "ear": "floppy",
+  "fur": "#e9dcc9",
+  "dark": "#b08a62",
+  "light": "#fbf5ec",
+  "bg": "#fde8d4",
+  "why": "Calmo, teimoso e muito afetuoso, o Bulldog Inglês é ótimo para quem quer um companheiro tranquilo, mas exige atenção ao calor e à respiração.",
+  "brasil": true
+ },
+ {
+  "nome": "Pastor Australiano",
+  "akc": "Australian Shepherd",
+  "kkakey": "Australian Shepherds",
+  "ear": "floppy",
+  "fur": "#8f9aa6",
+  "dark": "#2f2f33",
+  "light": "#f3f4f6",
+  "bg": "#dbeafe",
+  "why": "Inteligente e incansável, o Pastor Australiano precisa de trabalho, esportes e estímulo mental todos os dias.",
+  "brasil": true
+ },
+ {
+  "nome": "Shiba Inu",
+  "akc": "Shiba Inu",
+  "kkakey": "Shiba Inu",
+  "ear": "pointy",
+  "fur": "#d9894a",
+  "dark": "#a85a22",
+  "light": "#fbf1e6",
+  "bg": "#ffedd5",
+  "why": "Independente, limpo e cheio de personalidade, o Shiba Inu é companheiro, mas reservado e pede tutor paciente no treino.",
+  "brasil": true
+ },
+ {
+  "nome": "Chow Chow",
+  "akc": "Chow Chow",
+  "kkakey": "Chow Chows",
+  "ear": "pointy",
+  "fur": "#c9843f",
+  "dark": "#8a5220",
+  "light": "#e9b987",
+  "bg": "#fef3c7",
+  "why": "Reservado e leal à família, o Chow Chow é calmo dentro de casa, mas desconfia de estranhos e exige socialização desde cedo.",
+  "brasil": true
+ },
+ {
+  "nome": "Shar-Pei",
+  "akc": "Chinese Shar-Pei",
+  "kkakey": "Chinese Shar-Pei",
+  "ear": "floppy",
+  "fur": "#c99a6b",
+  "dark": "#8c6239",
+  "light": "#e7c9a5",
+  "bg": "#fde8d4",
+  "why": "Calmo, protetor e independente, o Shar-Pei é fiel à família e pede cuidados com as dobras da pele.",
+  "brasil": true
+ },
+ {
+  "nome": "Basset Hound",
+  "akc": "Basset Hound",
+  "kkakey": "Basset Hounds",
+  "ear": "floppy",
+  "fur": "#f3e6d3",
+  "dark": "#8a5326",
+  "light": "#ffffff",
+  "bg": "#dcfce7",
+  "why": "Tranquilo, amigável e farejador nato, o Basset Hound é paciente com crianças e se contenta com passeios em ritmo leve.",
+  "brasil": true
+ },
+ {
+  "nome": "Boston Terrier",
+  "akc": "Boston Terrier",
+  "kkakey": "Boston Terriers",
+  "ear": "pointy",
+  "fur": "#2b2b2b",
+  "dark": "#151515",
+  "light": "#ffffff",
+  "bg": "#e0e7ff",
+  "why": "Alegre, compacto e sociável, o Boston Terrier vive bem em apartamento e adora estar perto das pessoas.",
+  "brasil": true
+ },
+ {
+  "nome": "Bull Terrier",
+  "akc": "Bull Terrier",
+  "kkakey": "Bull Terriers",
+  "ear": "pointy",
+  "fur": "#fafafa",
+  "dark": "#d4c3ad",
+  "light": "#ffffff",
+  "bg": "#e0f2fe",
+  "why": "Brincalhão e cheio de energia, o Bull Terrier é afetuoso com a família, mas pede treino firme e muita atividade.",
+  "brasil": true
+ },
+ {
+  "nome": "Pastor Belga Malinois",
+  "akc": "Belgian Malinois",
+  "kkakey": "Belgian Malinois",
+  "ear": "pointy",
+  "fur": "#c48a4c",
+  "dark": "#2f2a26",
+  "light": "#e0b989",
+  "bg": "#dbeafe",
+  "why": "Atleta de trabalho, o Malinois é extremamente ativo e treinável — indicado só para tutores experientes e com muito tempo.",
+  "brasil": true
+ },
+ {
+  "nome": "São Bernardo",
+  "akc": "Saint Bernard",
+  "kkakey": "St. Bernards",
+  "ear": "floppy",
+  "fur": "#fafafa",
+  "dark": "#a5602f",
+  "light": "#ffffff",
+  "bg": "#ffedd5",
+  "why": "Gigante gentil, o São Bernardo é paciente com crianças, mas precisa de espaço, baba bastante e não gosta de calor.",
+  "brasil": true
+ },
+ {
+  "nome": "Dogue Alemão",
+  "akc": "Great Dane",
+  "kkakey": "Great Danes",
+  "ear": "floppy",
+  "fur": "#b9a48a",
+  "dark": "#3b342e",
+  "light": "#d8c8b2",
+  "bg": "#e0e7ff",
+  "why": "Enorme e dócil, o Dogue Alemão é tranquilo dentro de casa, mas o porte exige espaço e cuidado com os custos de saúde.",
+  "brasil": true
+ },
+ {
+  "nome": "Samoieda",
+  "akc": "Samoyed",
+  "kkakey": "Samoyeds",
+  "ear": "pointy",
+  "fur": "#ffffff",
+  "dark": "#e9e4dc",
+  "light": "#ffffff",
+  "bg": "#cffafe",
+  "why": "Sorridente e sociável, o Samoieda adora pessoas e atividade, mas solta muito pelo e não tolera bem o calor.",
+  "brasil": true
+ },
+ {
+  "nome": "Weimaraner",
+  "akc": "Weimaraner",
+  "kkakey": "Weimaraners",
+  "ear": "floppy",
+  "fur": "#a9a49c",
+  "dark": "#77736c",
+  "light": "#cdc9c2",
+  "bg": "#e0f2fe",
+  "why": "Elegante e atlético, o Weimaraner precisa de muito exercício e companhia — não gosta de ficar sozinho.",
+  "brasil": true
+ },
+ {
+  "nome": "Cane Corso",
+  "akc": "Cane Corso",
+  "kkakey": "Cane Corso",
+  "ear": "floppy",
+  "fur": "#3a3533",
+  "dark": "#1f1c1a",
+  "light": "#5a5552",
+  "bg": "#e0e7ff",
+  "why": "Guardião poderoso e leal, o Cane Corso exige tutor experiente, socialização cuidadosa e bastante espaço.",
+  "brasil": true,
+  "pesoKgManual": 45,
+  "notaPeso": "peso vazio no akcdata; 45 kg = meio da faixa de 40-50 kg do padrão da raça"
+ },
+ {
+  "nome": "American Staffordshire Terrier",
+  "akc": "American Staffordshire Terrier",
+  "kkakey": "American Staffordshire Terriers",
+  "ear": "floppy",
+  "fur": "#9c7a5a",
+  "dark": "#5b4630",
+  "light": "#e6d3bd",
+  "bg": "#fef3c7",
+  "why": "Forte, afetuoso e brincalhão, o AmStaff é muito apegado à família e pede treino consistente e socialização desde filhote.",
+  "brasil": true
  }
 ]

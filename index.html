@@ -56,7 +56,7 @@
           Encontre o <span class="text-sky-700">melhor amigo</span> para a <span class="text-orange-600">sua vida</span>
         </h1>
         <p class="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-slate-700">
-          Conte um pouco sobre sua rotina, sua casa e seu estilo de vida. Nossa IA analisa o seu perfil comportamental e cruza com as características de dezenas de raças para indicar a que mais combina com você — seja para adotar ou comprar.
+          Conte um pouco sobre sua rotina, sua casa e seu estilo de vida. Nossa IA analisa o seu perfil comportamental e cruza com as características das 187 raças do banco do American Kennel Club (AKC) para indicar a que mais combina com você — seja para adotar ou comprar.
         </p>
         <a href="#perfil" class="mt-8 inline-flex items-center gap-2 rounded-full bg-sky-700 px-7 py-3 text-lg font-extrabold text-white shadow-md transition hover:bg-sky-800 focus-visible:ring-4 focus-visible:ring-sky-300">
           Começar agora <span aria-hidden="true">→</span>
@@ -78,7 +78,7 @@
           <span id="ia-status" role="status" class="text-sky-800">preparando treinamento…</span>
         </summary>
         <div id="ia-details" class="mt-4 hidden text-sm text-slate-700">
-          <p class="mb-4 leading-relaxed">Rede neural (MLP 17→24→12→1, backpropagation + Adam) treinada do zero neste navegador com perfis sintéticos de tutores cruzados com as raças da base. A validação usa perfis que o modelo nunca viu.</p>
+          <p class="mb-4 leading-relaxed">Dois modelos treinados do zero neste navegador sobre o banco de raças do AKC: (1) <strong>rede neural</strong> (MLP 23→24→12→1, backpropagation + Adam) que recebe as notas originais do AKC e prevê a compatibilidade com o seu perfil; (2) <strong>k-means</strong>, que agrupa as raças só pelos dados, sem rótulos. A validação usa perfis que a rede nunca viu.</p>
           <dl id="ia-metrics" class="grid grid-cols-2 gap-3 sm:grid-cols-4"></dl>
           <h3 class="mb-2 mt-5 font-extrabold text-slate-800">Comparação com baselines (perfis de validação)</h3>
           <div class="overflow-x-auto">
@@ -87,6 +87,9 @@
               <tbody id="ia-baselines"></tbody>
             </table>
           </div>
+          <h3 class="mb-2 mt-5 font-extrabold text-slate-800">Grupos de raças descobertos pelo k-means</h3>
+          <p id="ia-kmeans-info" class="mb-2 text-xs text-slate-600"></p>
+          <ul id="ia-kmeans" class="grid gap-2 sm:grid-cols-2"></ul>
           <figure class="mt-5">
             <svg id="ia-chart" viewBox="0 0 400 120" class="h-32 w-full rounded-xl bg-slate-50" role="img" aria-label="Curva de erro por época de treinamento"></svg>
             <figcaption class="mt-1 flex gap-4 text-xs font-bold text-slate-600">
@@ -106,7 +109,7 @@
           <p class="mt-2 text-slate-600">Responda com sinceridade — quanto mais real o perfil, melhor a recomendação (e mais feliz o cão!). Todos os campos são obrigatórios.</p>
           <div class="mt-5" aria-hidden="true">
             <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100"><div id="form-progress" class="h-full w-0 rounded-full bg-emerald-500 transition-all duration-300"></div></div>
-            <p class="mt-1 text-right text-xs font-bold text-slate-500"><span id="form-progress-text">0</span> de 6 respondidas</p>
+            <p class="mt-1 text-right text-xs font-bold text-slate-500"><span id="form-progress-text">0</span> de 8 respondidas</p>
           </div>
         </div>
 
@@ -159,6 +162,24 @@
             <legend class="mb-3 text-lg font-extrabold text-slate-800"><span class="mr-1 text-sky-700">6.</span> Você convive com crianças pequenas ou outros animais?</legend>
             <div id="g-kids" class="grid max-w-md gap-3 sm:grid-cols-2"></div>
           </fieldset>
+
+          <!-- Pelo -->
+          <fieldset>
+            <legend class="mb-3 text-lg font-extrabold text-slate-800"><span class="mr-1 text-sky-700">7.</span> Pelos pela casa (ou alergia) são um problema?</legend>
+            <div id="g-pelo" class="grid gap-3 sm:grid-cols-3"></div>
+          </fieldset>
+
+          <!-- Latido -->
+          <fieldset>
+            <legend class="mb-3 text-lg font-extrabold text-slate-800"><span class="mr-1 text-sky-700">8.</span> Latidos seriam um problema (vizinhos, condomínio)?</legend>
+            <div id="g-latido" class="grid gap-3 sm:grid-cols-3"></div>
+          </fieldset>
+
+          <label class="flex cursor-pointer items-start gap-3 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100">
+            <input type="checkbox" name="todas" id="todas" class="mt-1 h-5 w-5 accent-sky-700" />
+            <span><span class="font-extrabold text-slate-800">Incluir raças pouco comuns no Brasil</span>
+              <span class="block text-sm text-slate-600">Por padrão recomendamos entre <span id="n-brasil">45</span> raças comuns no Brasil. Marque para considerar todas as <span id="n-total">187</span> raças do banco do AKC.</span></span>
+          </label>
 
           <p id="form-error" role="alert" class="hidden rounded-2xl bg-rose-50 px-4 py-3 text-sm font-bold text-rose-900 ring-1 ring-rose-200"></p>
 
@@ -217,6 +238,16 @@
         { value: '2', icon: '👥', label: 'Às vezes', desc: 'Visitas ocasionais e alguns encontros com outros cães.' },
         { value: '3', icon: '🎉', label: 'Frequentemente', desc: 'Casa cheia, parques e muito contato com outros cães.' }
       ],
+      pelo: [
+        { value: '1', icon: '😌', label: 'Não me importo', desc: 'Pelos pela casa não são problema.' },
+        { value: '2', icon: '🧹', label: 'Um pouco', desc: 'Prefiro um cão que solte pouco pelo.' },
+        { value: '3', icon: '🤧', label: 'Sim, tenho alergia', desc: 'Preciso de um cão que solte o mínimo de pelo.' }
+      ],
+      latido: [
+        { value: '1', icon: '🔊', label: 'Não', desc: 'Latidos não incomodam ninguém aqui.' },
+        { value: '2', icon: '🔉', label: 'Um pouco', desc: 'Prefiro um cão mais quieto.' },
+        { value: '3', icon: '🤫', label: 'Sim', desc: 'Moro em condomínio ou tenho vizinhos próximos.' }
+      ],
       kids: [
         { value: 'sim', icon: '👶', label: 'Sim', desc: 'Há crianças ou outros pets em casa.' },
         { value: 'nao', icon: '🙋', label: 'Não', desc: 'Só adultos e nenhum outro animal.' }
@@ -244,6 +275,10 @@
     renderRadioGroup('g-time', 'time', OPTIONS.time);
     renderRadioGroup('g-social', 'social', OPTIONS.social);
     renderRadioGroup('g-kids', 'kids', OPTIONS.kids);
+    renderRadioGroup('g-pelo', 'pelo', OPTIONS.pelo);
+    renderRadioGroup('g-latido', 'latido', OPTIONS.latido);
+    $('n-brasil').textContent = window.RACAS.filter(function (r) { return r.brasil; }).length;
+    $('n-total').textContent = window.RACAS.length;
 
     /* ---------- Rótulos usados na justificativa ---------- */
     var HOUSING_LABEL = { 1: 'apartamento pequeno', 2: 'apartamento grande', 3: 'casa sem quintal', 4: 'casa com quintal grande' };
@@ -256,7 +291,21 @@
     /* ---------- Utilidades ---------- */
     function $(id) { return document.getElementById(id); }
 
-    function dogSVG(b) {
+    // Raças fora do catálogo brasileiro não têm cores próprias: escolhe uma paleta fixa a partir do nome.
+    var PALETAS = [
+      { fur: '#d9a05b', dark: '#a8702f', light: '#f2cf9b', bg: '#fef9c3' }, { fur: '#e8d2a8', dark: '#7a5a3a', light: '#fbf1e0', bg: '#fde8d4' },
+      { fur: '#9a9a9a', dark: '#4b5563', light: '#e5e7eb', bg: '#e0f2fe' }, { fur: '#3a322d', dark: '#1f1a17', light: '#b8793c', bg: '#e0e7ff' },
+      { fur: '#f5f0e8', dark: '#c9b89f', light: '#ffffff', bg: '#dcfce7' }, { fur: '#c9884a', dark: '#6b3d1c', light: '#e6bd8a', bg: '#ffedd5' }
+    ];
+    function visual(b) {
+      if (b.fur) return b;
+      var h = 0; for (var i = 0; i < b.name.length; i++) h = (h * 31 + b.name.charCodeAt(i)) >>> 0;
+      var pal = PALETAS[h % PALETAS.length];
+      return { name: b.name, fur: pal.fur, dark: pal.dark, light: pal.light, bg: pal.bg, ear: h % 2 ? 'floppy' : 'pointy' };
+    }
+
+    function dogSVG(raca) {
+      var b = visual(raca);
       var ears = b.ear === 'floppy'
         ? '<ellipse cx="46" cy="96" rx="22" ry="42" fill="' + b.dark + '" transform="rotate(14 46 96)"/>' +
           '<ellipse cx="154" cy="96" rx="22" ry="42" fill="' + b.dark + '" transform="rotate(-14 154 96)"/>'
@@ -287,7 +336,9 @@
       if ($('experience').value) done++;
       if (form.elements.social.value) done++;
       if (form.elements.kids.value) done++;
-      $('form-progress').style.width = (done / 6 * 100) + '%';
+      if (form.elements.pelo.value) done++;
+      if (form.elements.latido.value) done++;
+      $('form-progress').style.width = (done / 8 * 100) + '%';
       $('form-progress-text').textContent = done;
     }
     form.addEventListener('input', updateProgress);
@@ -303,7 +354,10 @@
         time: Number(fd.get('time')),
         experience: Number(fd.get('experience')),
         social: Number(fd.get('social')),
-        kids: fd.get('kids')
+        kids: fd.get('kids'),
+        pelo: Number(fd.get('pelo')),
+        latido: Number(fd.get('latido')),
+        todas: $('todas').checked
       };
     }
 
@@ -315,13 +369,15 @@
       if (!$('experience').value) missing.push('experiência com cães');
       if (!form.elements.social.value) missing.push('contato com visitas e outros cães');
       if (!form.elements.kids.value) missing.push('convívio com crianças/animais');
+      if (!form.elements.pelo.value) missing.push('pelos/alergia');
+      if (!form.elements.latido.value) missing.push('latidos');
       return missing;
     }
 
     /* ---------- Estado de processamento ---------- */
     var STEPS = [
       'Lendo seu perfil comportamental…',
-      'Cruzando com o banco de dados de raças…',
+      'Cruzando com o banco de dados de raças do AKC…',
       'Calculando compatibilidade e justificativas…'
     ];
     var timers = [];
@@ -357,21 +413,36 @@
     }
 
     function showResult(p) {
-      var ranking = PataIA.recomendar(p);
+      var ranking = PataIA.recomendar(p, { todas: p.todas });
       var top = ranking[0];
       var b = top.breed;
       var alts = ranking.slice(1, 3);
 
       var justification = 'Recomendamos o <strong>' + b.name + '</strong> porque você ' + HOUSING_PHRASE[p.housing] +
         ' e tem perfil <strong>' + ACTIVITY_LABEL[p.activity] + '</strong>, com ' + TIME_LABEL[p.time] +
-        ' para se dedicar' + (p.kids === 'sim' ? ' e convive com crianças ou outros animais' : '') + '. ' + b.why;
+        ' para se dedicar' + (p.kids === 'sim' ? ' e convive com crianças ou outros animais' : '') + '. ' + top.descricao;
+
+      // Outras raças do mesmo grupo do k-means (comuns no Brasil primeiro)
+      var vizinhos = top.grupo.membros.filter(function (r) { return r !== b; })
+        .sort(function (x, y) { return (y.brasil ? 1 : 0) - (x.brasil ? 1 : 0); }).slice(0, 4)
+        .map(function (r) { return r.name; });
+      var grupoHtml = '<p class="mt-5 rounded-xl bg-violet-50 px-4 py-3 text-sm text-violet-950 ring-1 ring-violet-100">' +
+        '🧩 <strong>Grupo de raças (k-means):</strong> ' + top.grupo.nome + '. ' +
+        (vizinhos.length ? 'Também neste grupo: ' + vizinhos.join(', ') + '.' : '') + '</p>';
+
+      var rankingHtml = ranking.slice(0, 10).map(function (r, i) {
+        return '<li class="flex items-baseline justify-between gap-3 border-b border-slate-100 py-1.5">' +
+          '<span><span class="font-bold text-slate-500">' + (i + 1) + '.</span> ' + r.breed.name +
+          (r.breed.brasil ? '' : ' <span class="text-xs font-bold text-slate-500">(pouco comum no Brasil)</span>') + '</span>' +
+          '<span class="font-extrabold text-sky-800">' + r.score + '%</span></li>';
+      }).join('');
 
       var scoreColor = top.score >= 85 ? 'text-emerald-700' : (top.score >= 70 ? 'text-sky-700' : 'text-orange-700');
 
       result.innerHTML =
         '<article class="pop-in overflow-hidden rounded-[2rem] bg-white shadow-xl ring-1 ring-slate-100" aria-labelledby="res-title">' +
           '<div class="grid md:grid-cols-5">' +
-            '<div class="relative flex flex-col items-center justify-center gap-4 p-8 md:col-span-2" style="background:' + b.bg + '">' +
+            '<div class="relative flex flex-col items-center justify-center gap-4 p-8 md:col-span-2" style="background:' + visual(b).bg + '">' +
               '<span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-sky-900">Melhor combinação</span>' +
               '<div class="mt-6 h-52 w-52 overflow-hidden rounded-full bg-white/70 p-2 shadow-inner ring-4 ring-white sm:h-60 sm:w-60">' + dogSVG(b) + '</div>' +
               '<div class="text-center">' +
@@ -388,11 +459,14 @@
               '<p class="mt-5 text-lg leading-relaxed text-slate-700">' + justification + '</p>' +
               '<h3 class="mb-3 mt-7 text-base font-extrabold text-slate-800">Por que combina (e o que observar)</h3>' +
               '<ul class="space-y-2">' + listItems(top.factors) + '</ul>' +
-              '<div class="mt-8 grid gap-3 sm:grid-cols-2">' +
-                '<button type="button" data-action="adocao" class="rounded-full bg-emerald-700 px-6 py-3.5 text-base font-extrabold text-white shadow transition hover:bg-emerald-800 focus-visible:ring-4 focus-visible:ring-emerald-300">💚 Buscar para Adoção</button>' +
-                '<button type="button" data-action="criadores" class="rounded-full border-2 border-orange-300 bg-orange-100 px-6 py-3.5 text-base font-extrabold text-orange-900 transition hover:bg-orange-200 focus-visible:ring-4 focus-visible:ring-orange-300">🧡 Buscar Criadores</button>' +
+              grupoHtml +
+              '<label for="cidade" class="mt-8 block text-sm font-extrabold text-slate-800">Sua cidade (opcional, melhora a busca)</label>' +
+              '<input id="cidade" type="text" autocomplete="address-level2" placeholder="Ex.: Belo Horizonte" class="mt-2 w-full rounded-2xl border-2 border-slate-200 px-4 py-3 text-base font-semibold text-slate-800 focus:border-sky-500" />' +
+              '<div class="mt-4 grid gap-3 sm:grid-cols-2">' +
+                '<a id="link-adocao" target="_blank" rel="noopener" class="rounded-full bg-emerald-700 px-6 py-3.5 text-center text-base font-extrabold text-white shadow transition hover:bg-emerald-800 focus-visible:ring-4 focus-visible:ring-emerald-300">💚 Buscar para Adoção</a>' +
+                '<a id="link-criadores" target="_blank" rel="noopener" class="rounded-full border-2 border-orange-300 bg-orange-100 px-6 py-3.5 text-center text-base font-extrabold text-orange-900 transition hover:bg-orange-200 focus-visible:ring-4 focus-visible:ring-orange-300">🧡 Buscar Criadores</a>' +
               '</div>' +
-              '<p id="action-feedback" class="mt-4 hidden rounded-xl bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-900 ring-1 ring-sky-100" role="status"></p>' +
+              '<p class="mt-3 text-xs text-slate-500">Os botões abrem uma busca na web em nova aba. Prefira ONGs e abrigos, e na compra exija criador com registro.</p>' +
             '</div>' +
           '</div>' +
         '</article>' +
@@ -402,12 +476,17 @@
           '<div class="grid gap-4 sm:grid-cols-2">' +
             alts.map(function (a) {
               return '<div class="flex items-center gap-4 rounded-2xl bg-white p-4 shadow ring-1 ring-slate-100">' +
-                '<div class="h-20 w-20 shrink-0 overflow-hidden rounded-full p-1" style="background:' + a.breed.bg + '">' + dogSVG(a.breed) + '</div>' +
+                '<div class="h-20 w-20 shrink-0 overflow-hidden rounded-full p-1" style="background:' + visual(a.breed).bg + '">' + dogSVG(a.breed) + '</div>' +
                 '<div class="min-w-0"><p class="text-lg font-extrabold text-slate-800">' + a.breed.name + '</p>' +
                 '<p class="text-sm font-bold text-sky-800">' + a.score + '% compatível</p></div></div>';
             }).join('') +
           '</div>' +
         '</section>' +
+
+        '<details class="mt-6 rounded-2xl bg-white p-5 shadow ring-1 ring-slate-100">' +
+          '<summary class="cursor-pointer text-base font-extrabold text-slate-800">Ver ranking completo (top 10 de ' + ranking.length + ' raças avaliadas)</summary>' +
+          '<ol class="mt-3 text-sm text-slate-700">' + rankingHtml + '</ol>' +
+        '</details>' +
 
         '<div class="mt-8 flex flex-col items-center gap-3 text-center">' +
           '<button type="button" id="restart" class="rounded-full border-2 border-sky-200 bg-white px-6 py-3 text-base font-extrabold text-sky-800 transition hover:bg-sky-50 focus-visible:ring-4 focus-visible:ring-sky-300">↺ Refazer o teste</button>' +
@@ -420,16 +499,15 @@
       title.focus({ preventScroll: true });
       result.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-      // Ações dos botões (simuladas)
-      result.querySelectorAll('[data-action]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var fb = $('action-feedback');
-          fb.classList.remove('hidden');
-          fb.textContent = btn.getAttribute('data-action') === 'adocao'
-            ? 'Em produção, aqui buscaremos ONGs e abrigos com ' + b.name + ' (ou mistura) disponíveis para adoção na sua região.'
-            : 'Em produção, aqui listaremos criadores responsáveis e registrados de ' + b.name + ' perto de você.';
-        });
-      });
+      // Módulo de resposta: links de busca reais, atualizados com a cidade digitada
+      function atualizarLinks() {
+        var cidade = $('cidade').value.trim();
+        var busca = function (q) { return 'https://www.google.com/search?q=' + encodeURIComponent(q + (cidade ? ' ' + cidade : '')); };
+        $('link-adocao').href = busca(b.grupo === 'Sem raça definida' ? 'adoção de cães ONG abrigo' : 'adoção ' + b.name + ' ONG abrigo');
+        $('link-criadores').href = busca('criador registrado ' + b.name + ' canil CBKC');
+      }
+      $('cidade').addEventListener('input', atualizarLinks);
+      atualizarLinks();
       $('restart').addEventListener('click', restart);
     }
 
@@ -498,17 +576,23 @@
     PataIA.iniciar(function (pt, total) {
       $('ia-status').textContent = 'treinando… época ' + pt.epoca + '/' + total;
     }).then(function (m) {
-      $('ia-status').textContent = 'modelo treinado · acerto top-1 ' + Math.round(m.top1 * 100) + '% · erro médio ' + m.maePontos.toFixed(1) + ' pts';
+      $('ia-status').textContent = 'modelo treinado · ' + m.racasTotal + ' raças do AKC · top-3 ' + Math.round(m.top3 * 100) + '% · erro médio ' + m.maePontos.toFixed(1) + ' pts';
       $('ia-status').className = 'text-emerald-800';
       $('ia-metrics').innerHTML =
         metric('Erro médio (validação)', m.maePontos.toFixed(1) + ' pts') +
         metric('Raça nº1 igual ao especialista', Math.round(m.top1 * 100) + '%') +
         metric('Raça nº1 no top-3 do especialista', Math.round(m.top3 * 100) + '%') +
+        metric('Top-3 no banco inteiro', Math.round(m.bancoInteiro.top3 * 100) + '%') +
         metric('Amostras de treino', m.amostrasTreino.toLocaleString('pt-BR')) +
         metric('Amostras de validação', m.amostrasValidacao.toLocaleString('pt-BR')) +
         metric('Parâmetros', m.parametros.toLocaleString('pt-BR')) +
-        metric('Raças na base', window.RACAS.length) +
-        metric('Tempo de treino', m.segundos.toFixed(1) + ' s');
+        metric('Raças no banco', m.racasTotal + ' (' + m.racasBrasil + ' no Brasil)') +
+        metric('Tempo de treino', m.segundos.toFixed(1) + ' s') +
+        metric('Grupos (k-means)', m.kmeans.k + ' · silhueta ' + m.kmeans.silhueta.toFixed(2));
+      $('ia-kmeans-info').textContent = 'k escolhido pelo coeficiente de silhueta entre ' + m.kmeans.testes.map(function (x) { return 'k=' + x.k + ': ' + x.silhueta.toFixed(3); }).join(' · ') + '.';
+      $('ia-kmeans').innerHTML = m.kmeans.grupos.map(function (g) {
+        return '<li class="rounded-xl bg-violet-50 px-3 py-2 text-violet-950">🧩 <strong>' + g.nome + '</strong> · ' + g.tamanho + ' raças</li>';
+      }).join('');
       function linha(nome, r, destaque) {
         return '<tr class="border-b border-slate-100' + (destaque ? ' bg-emerald-50 font-extrabold text-slate-900' : '') + '"><td class="py-2 pr-3">' + nome + '</td>' +
           '<td class="py-2 pr-3">' + r.maePontos.toFixed(1) + ' pts</td><td class="py-2 pr-3">' + Math.round(r.top1 * 100) + '%</td><td class="py-2">' + Math.round(r.top3 * 100) + '%</td></tr>';

@@ -81,6 +81,24 @@ Para não depender só das regras do especialista, a equipe anota **relatos púb
 
 `node dados/preparar_relatos.js` valida a planilha e gera `dados/relatos.js`. No painel da página, a rede calcula a compatibilidade de cada tutor com a raça que ele tem, e a **AUC** mede se tutores satisfeitos recebem notas maiores que os arrependidos (0,5 = acaso, 1 = perfeito), comparando a rede com as regras. Relatos anotados pelos dois membros medem a concordância entre anotadores. Os relatos não entram no treino.
 
+#### Resultado da validação piloto
+
+14 relatos públicos anotados (Reddit e YouTube); **9 válidos** e 5 descartados por terem menos de 4 respostas sobre o tutor. Raças: Husky Siberiano (6 válidos), Border Collie (2), Shih Tzu (1), Vira-lata (1). Anotação feita por um membro da equipe (sem medida de concordância).
+
+| | Satisfeitos (5) | Arrependidos (3) |
+|---|---|---|
+| Nota média da rede | 87% | 87% |
+| Posição média da raça do tutor no ranking (de 45) | 17º | 20º |
+| **AUC da rede** | **0,53** | |
+| AUC das regras do especialista | 0,53 | |
+
+**Leitura:** no geral, o resultado é **inconclusivo** (AUC próxima de 0,5, que é o acaso) e a amostra é pequena. Os três arrependidos explicam por quê:
+- **Border Collie — acerto:** para a tutora arrependida (ritmo moderado, fora de casa 3 dias por semana), a rede colocou o Border Collie em 43º de 45; para o tutor satisfeito (home office, trilhas, faro diário), em 12º. O problema era rotina e tempo, que o sistema mede.
+- **Husky — erro:** tutor com rotina ideal (ativo, quintal grande, muito tempo) que se frustrou pela falta de afeto do cão — dimensão que o formulário não pergunta (e o AKC dá afeto 5/5 ao Husky).
+- **Vira-lata — erro:** cão adulto de abrigo com ansiedade de separação severa e histórico desconhecido — comportamento individual que nenhum dado de raça prevê (as notas do vira-lata ainda são estimativa nossa).
+
+O sistema captura a compatibilidade de **rotina e ambiente**, mas não frustrações vindas de **expectativa de afeto** ou do **histórico individual do cão**. Melhorias apontadas: pergunta sobre expectativa de carinho e vínculo; alerta específico para adoção de cães adultos. O modelo **não** foi ajustado depois de ver os relatos, para que eles continuem servindo de teste.
+
 ## Dados
 
 As características das raças vêm de dados públicos do American Kennel Club (AKC):
@@ -92,7 +110,7 @@ Raças que não casam entre as duas fontes ou têm dado faltando ficam de fora (
 
 ## Limitações
 
-- **Rótulos sintéticos:** não existe dataset público de "perfil de tutor → raça ideal". As métricas medem a concordância com as regras de especialista, não a satisfação real de tutores. A validação com tutores reais é o próximo passo.
+- **Rótulos sintéticos:** não existe dataset público de "perfil de tutor → raça ideal". O treino usa regras de especialista; a validação com 9 relatos reais é pequena e inconclusiva (AUC 0,53), e indicou dimensões que o sistema não cobre (afeto, histórico individual do cão).
 - **Dados do AKC:** são notas editoriais, não medições, e refletem o contexto americano. O Vira-lata Caramelo não existe no AKC e tem notas estimadas por nós; o peso do Cane Corso veio vazio na fonte e foi preenchido pelo padrão da raça.
 - **Sem agressividade por raça:** usamos sociabilidade (abertura a estranhos e a outros cães) em vez de rotular raças como agressivas, porque o comportamento depende muito de socialização e criação.
 - **Treino a cada abertura:** os pesos não são salvos (cerca de 10 a 15 s, enquanto o usuário responde). É determinístico por causa da semente.

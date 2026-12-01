@@ -21,7 +21,9 @@ Sistema inteligente que recomenda a raça de cão mais adequada para adoção/co
 - **Módulo de resposta:** justificativa com as notas do AKC, grupo do k-means, ranking top 10, botões que abrem busca de adoção/criadores com a cidade.
 - **Resultados (validação, 45 raças):** erro 2,3 pts, top-1 57%, top-3 97% (linear: 33%; aleatório: 9%). No banco inteiro: top-3 93%.
 
-**Próximo passo (entrega final, terça 08:00):** validação com relatos públicos de tutores anotados manualmente pela equipe (ver seção 6).
+- **Validação com relatos públicos:** 14 relatos anotados manualmente (`dados/relatos/relatos.csv`, regras em `GUIA_ANOTACAO.md`), 9 válidos. AUC da rede 0,53 (inconclusiva); acerto no par Border Collie satisfeito × arrependido; erros nos casos de Husky (expectativa de afeto) e Vira-lata (histórico individual de cão de abrigo). Detalhes no README.
+
+**Próximos passos depois da entrega:** mais relatos (sobretudo arrependidos e outras raças) e um segundo anotador para medir concordância; pergunta sobre expectativa de afeto/vínculo; alerta para adoção de cães adultos; notas do vira-lata a partir de dados reais.
 
 ---
 

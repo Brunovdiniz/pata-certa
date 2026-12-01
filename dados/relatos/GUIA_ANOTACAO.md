@@ -10,6 +10,9 @@ Objetivo: transformar relatos **públicos** de tutores (Reddit, YouTube, blogs, 
 4. **Anote só o que o relato diz.** O que não aparecer fica `NI` (não informado). Não chute.
 5. **Use o relato** se ele tiver: a raça + pelo menos **4 das 8 respostas** + algum sinal de satisfação.
 6. Misture tutores **satisfeitos** e **arrependidos** (quem doou o cão também conta).
+7. **Relato com atualização:** anote o estado **mais recente**, considerando o relato inteiro. Use o link do post original em `fonte_url` e cite o link da atualização na observação.
+8. **Nunca ajuste um rótulo para a validação "dar certo".** A satisfação é a que o relato mostra, mesmo que falte um tipo de caso.
+9. `manteria` é sobre **escolher a raça de novo**, não sobre ficar com o cão atual.
 
 ## Como abrir a planilha
 
@@ -35,7 +38,9 @@ Abra `relatos.csv` no Excel ou no Google Sheets (Arquivo → Importar). O separa
 | `manteria` | `sim` · `nao` · `NI` | Escolheria essa raça de novo? |
 | `observacao` | texto curto | Trecho que justifica a anotação (opcional, ajuda a revisar) |
 
-Qualquer resposta sem informação: `NI`.
+Qualquer resposta sem informação: `NI` (também aceita `N/A`, `NA` ou `-`).
+
+**Atenção:** `pelo` e `latido` descrevem **o tutor**, não o cão. Um Husky que uiva muito com uma dona que acha graça é `latido = 1` (não é problema para ela). Use `3` só se o relato disser que o barulho incomoda ou gera reclamação.
 
 ## Exemplo (fictício, só para ilustrar o formato)
 

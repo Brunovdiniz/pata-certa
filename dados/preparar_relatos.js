@@ -3,7 +3,7 @@
 
    - Aceita CSV separado por ";" (padrão do Excel em português) ou por ",".
    - Valida cada linha: raça precisa existir em dados/racas.js; respostas fora da escala viram erro.
-   - "NI" (não informado) é mantido como null; a validação decide como tratar.
+   - "NI" (ou N/A, NA, -) = não informado, mantido como null; a validação decide como tratar.
    - Linhas com o mesmo id e anotadores diferentes medem a concordância entre anotadores;
      para a validação fica só a primeira anotação de cada id. */
 const fs = require('fs');
@@ -30,6 +30,7 @@ function csv(t, sep) {
 const ESCALAS = { atividade: 3, moradia: 4, tempo: 3, experiencia: 4, social: 3, pelo: 3, latido: 3, satisfacao: 5 };
 const CAMPOS_PERFIL = ['atividade', 'moradia', 'tempo', 'experiencia', 'social', 'criancas', 'pelo', 'latido'];
 const sem = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const VAZIO = ['', 'ni', 'n/a', 'na', '-'];   // formas aceitas de "não informado"
 
 let texto = fs.readFileSync(path.join(dir, 'relatos', 'relatos.csv'), 'utf8').replace(/^﻿/, '');
 const sep = texto.split(/\r?\n/)[0].includes(';') ? ';' : ',';
@@ -46,7 +47,7 @@ linhas.forEach((l, n) => {
   r.raca = raca ? raca.name : o.raca;
   Object.keys(ESCALAS).forEach(k => {
     const v = (o[k] || '').toUpperCase();
-    if (v === '' || v === 'NI') { r[k] = null; return; }
+    if (VAZIO.includes(v.toLowerCase())) { r[k] = null; return; }
     const num = Number(v);
     if (!(num >= 1 && num <= ESCALAS[k]) || num % 1) { erros.push('linha ' + linha + ': ' + k + ' = "' + o[k] + '" (use 1 a ' + ESCALAS[k] + ' ou NI)'); r[k] = null; }
     else r[k] = num;
@@ -54,7 +55,7 @@ linhas.forEach((l, n) => {
   ['criancas', 'manteria'].forEach(k => {
     const v = sem(o[k] || '');
     r[k] = v === 'sim' ? 'sim' : v === 'nao' ? 'nao' : null;
-    if (v && v !== 'ni' && r[k] === null) erros.push('linha ' + linha + ': ' + k + ' = "' + o[k] + '" (use sim, nao ou NI)');
+    if (!VAZIO.includes(v) && r[k] === null) erros.push('linha ' + linha + ': ' + k + ' = "' + o[k] + '" (use sim, nao ou NI)');
   });
   if (r.satisfacao === null) erros.push('linha ' + linha + ': satisfacao é obrigatória');
   r.camposInformados = CAMPOS_PERFIL.filter(k => r[k] !== null).length;

@@ -460,7 +460,60 @@
       segundos: (Date.now() - t0) / 1000,
       curva: estado.curva
     });
+    estado.metricas.validacaoReal = validarRelatos(global.RELATOS || [], global.RELATOS_CONCORDANCIA);
     return estado.metricas;
+  }
+
+  /* ---------- 7. Validação com relatos reais de tutores ----------
+     Para cada relato público anotado pela equipe (dados/relatos/relatos.csv): completa as respostas não
+     informadas com valores neutros, pede à rede a compatibilidade com a raça que o tutor TEM e compara com a
+     satisfação relatada. Se o modelo for útil, tutores satisfeitos (4-5) devem receber notas maiores que os
+     arrependidos (1-2). Nada disso entra no treino: é só avaliação. */
+  var NEUTRO = { atividade: 2, moradia: 2, tempo: 2, experiencia: 2, social: 2, criancas: 'nao', pelo: 1, latido: 1 };
+
+  // AUC: chance de um relato satisfeito receber nota maior que um arrependido (0,5 = acaso; 1 = perfeito)
+  function auc(positivos, negativos) {
+    if (!positivos.length || !negativos.length) return null;
+    var s = 0;
+    positivos.forEach(function (a) { negativos.forEach(function (b) { s += a > b ? 1 : a === b ? 0.5 : 0; }); });
+    return s / (positivos.length * negativos.length);
+  }
+
+  function validarRelatos(relatos, concordancia) {
+    var minimo = 4, linhas = [];
+    relatos.forEach(function (r) {
+      if (r.camposInformados < minimo) return;
+      var i = -1;
+      estado.racas.forEach(function (b, j) { if (b.name === r.raca) i = j; });
+      if (i < 0) return;
+      var v = function (k) { return r[k] === null || r[k] === undefined ? NEUTRO[k] : r[k]; };
+      var p = { activity: v('atividade'), housing: v('moradia'), time: v('tempo'), experience: v('experiencia'),
+                social: v('social'), kids: v('criancas'), pelo: v('pelo'), latido: v('latido') };
+      var b = estado.racas[i], nota = estado.rede.prever(vetorizar(p, b, estado.vetores[i]));
+      // posição da raça do tutor no ranking (entre as comuns no Brasil; entre todas, se for raça rara)
+      var acima = 0, total = 0;
+      estado.racas.forEach(function (c, j) {
+        if (b.brasil && !c.brasil) return;
+        total++;
+        if (estado.rede.prever(vetorizar(p, c, estado.vetores[j])) > nota) acima++;
+      });
+      linhas.push({ id: r.id, raca: r.raca, satisfacao: r.satisfacao, fonte: r.fonte, campos: r.camposInformados,
+                    nota: nota, notaProfessor: rotular(p, b), posicao: acima + 1, total: total });
+    });
+    var sat = linhas.filter(function (l) { return l.satisfacao >= 4; });
+    var arr = linhas.filter(function (l) { return l.satisfacao <= 2; });
+    var media = function (lista, k) { return lista.length ? lista.reduce(function (s, l) { return s + l[k]; }, 0) / lista.length : null; };
+    var notas = function (lista, k) { return lista.map(function (l) { return l[k]; }); };
+    return {
+      n: linhas.length, descartados: relatos.length - linhas.length, minimoCampos: minimo,
+      satisfeitos: sat.length, arrependidos: arr.length,
+      notaSatisfeitos: media(sat, 'nota'), notaArrependidos: media(arr, 'nota'),
+      posicaoSatisfeitos: media(sat, 'posicao'), posicaoArrependidos: media(arr, 'posicao'),
+      auc: auc(notas(sat, 'nota'), notas(arr, 'nota')),
+      aucProfessor: auc(notas(sat, 'notaProfessor'), notas(arr, 'notaProfessor')),
+      concordancia: concordancia || null,
+      linhas: linhas
+    };
   }
 
   /* ---------- 6. Inferência + explicação ---------- */

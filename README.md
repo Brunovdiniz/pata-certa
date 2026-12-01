@@ -40,6 +40,9 @@ PataCerta/
 │   ├── racas.js                 # Banco unificado: 187 raças, notas originais do AKC (gerado)
 │   ├── preparar_dataset.js      # Cruza os dois CSVs do AKC e gera racas.js
 │   └── fontes/                  # CSVs de origem + catálogo das 45 raças comuns no Brasil (nomes PT-BR, ilustrações, textos)
+│   ├── relatos/                 # relatos.csv (anotação da equipe) + GUIA_ANOTACAO.md
+│   ├── relatos.js               # gerado a partir de relatos.csv
+│   └── preparar_relatos.js      # valida a planilha e gera relatos.js
 ├── PROJETO.md                   # Documentação detalhada e próximos passos
 └── README.md
 ```
@@ -72,6 +75,11 @@ Agrupa as 187 raças pelos traços do AKC padronizados, **sem nenhum rótulo nos
 Top-1 e Top-3: a raça nº 1 da rede coincide com a nº 1 (ou está entre as 3 melhores) do especialista. O top-1 é mais baixo porque várias raças costumam ficar quase empatadas para o mesmo perfil. No banco inteiro (187 raças), o top-3 é de 93%.
 
 k-means: 4 grupos (silhueta 0,12). A silhueta baixa indica que as raças formam um contínuo, não grupos muito separados — os grupos servem para orientar, não como categorias rígidas.
+
+### 4. Validação com relatos reais de tutores
+Para não depender só das regras do especialista, a equipe anota **relatos públicos** de tutores (Reddit, YouTube, blogs, matérias) em `dados/relatos/relatos.csv`, seguindo `dados/relatos/GUIA_ANOTACAO.md`: a raça do tutor, as respostas que o relato permite inferir e a satisfação (1 a 5). A anotação é manual, sem robôs nem IA, e sem dados pessoais (só o link).
+
+`node dados/preparar_relatos.js` valida a planilha e gera `dados/relatos.js`. No painel da página, a rede calcula a compatibilidade de cada tutor com a raça que ele tem, e a **AUC** mede se tutores satisfeitos recebem notas maiores que os arrependidos (0,5 = acaso, 1 = perfeito), comparando a rede com as regras. Relatos anotados pelos dois membros medem a concordância entre anotadores. Os relatos não entram no treino.
 
 ## Dados
 

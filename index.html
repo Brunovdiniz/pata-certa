@@ -90,6 +90,8 @@
           <h3 class="mb-2 mt-5 font-extrabold text-slate-800">Grupos de raças descobertos pelo k-means</h3>
           <p id="ia-kmeans-info" class="mb-2 text-xs text-slate-600"></p>
           <ul id="ia-kmeans" class="grid gap-2 sm:grid-cols-2"></ul>
+          <h3 class="mb-2 mt-5 font-extrabold text-slate-800">Validação com relatos reais de tutores</h3>
+          <div id="ia-relatos" class="text-sm"></div>
           <figure class="mt-5">
             <svg id="ia-chart" viewBox="0 0 400 120" class="h-32 w-full rounded-xl bg-slate-50" role="img" aria-label="Curva de erro por época de treinamento"></svg>
             <figcaption class="mt-1 flex gap-4 text-xs font-bold text-slate-600">
@@ -216,6 +218,7 @@
   </main>
 
   <script src="dados/racas.js"></script>
+  <script src="dados/relatos.js"></script>
   <script src="ia/modelo.js"></script>
   <script>
   (function () {
@@ -573,6 +576,35 @@
         '<dd class="text-xl font-black text-slate-800">' + value + '</dd></div>';
     }
 
+    function pct(x) { return x === null ? '—' : Math.round(x * 100) + '%'; }
+    function renderRelatos(v) {
+      var el = $('ia-relatos');
+      if (!v || !v.n) {
+        el.innerHTML = '<p class="rounded-xl bg-slate-50 px-3 py-2 text-slate-600">Nenhum relato anotado ainda' +
+          (v && v.descartados ? ' (' + v.descartados + ' descartados por terem menos de ' + v.minimoCampos + ' respostas informadas)' : '') +
+          '. Os relatos públicos são anotados pela equipe em <code>dados/relatos/relatos.csv</code>.</p>';
+        return;
+      }
+      var resumo = metric('Relatos usados', v.n + (v.descartados ? ' (' + v.descartados + ' descartados)' : '')) +
+        metric('Satisfeitos / arrependidos', v.satisfeitos + ' / ' + v.arrependidos) +
+        metric('Nota média: satisfeitos', pct(v.notaSatisfeitos)) +
+        metric('Nota média: arrependidos', pct(v.notaArrependidos)) +
+        metric('AUC da rede', v.auc === null ? '—' : v.auc.toFixed(2)) +
+        metric('AUC das regras', v.aucProfessor === null ? '—' : v.aucProfessor.toFixed(2)) +
+        (v.concordancia ? metric('Concordância entre anotadores', pct(v.concordancia.concordancia) + ' (' + v.concordancia.pares + ' relatos)') : '');
+      var linhas = v.linhas.map(function (l) {
+        return '<tr class="border-b border-slate-100"><td class="py-1.5 pr-3">' + l.raca + '</td><td class="py-1.5 pr-3">' + l.satisfacao + '/5</td>' +
+          '<td class="py-1.5 pr-3">' + Math.round(l.nota * 100) + '%</td><td class="py-1.5 pr-3">' + l.posicao + 'º de ' + l.total + '</td>' +
+          '<td class="py-1.5"><a class="font-bold text-sky-800 underline" target="_blank" rel="noopener" href="' + encodeURI(l.fonte) + '">fonte</a></td></tr>';
+      }).join('');
+      el.innerHTML = '<p class="mb-3 leading-relaxed text-slate-600">Para cada relato público, a rede calcula a compatibilidade do tutor com a raça que ele tem. ' +
+        'AUC = chance de um tutor satisfeito receber nota maior que um arrependido (0,5 = acaso, 1 = perfeito). Precisa de pelo menos 1 satisfeito e 1 arrependido.</p>' +
+        '<dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">' + resumo + '</dl>' +
+        '<div class="mt-3 overflow-x-auto"><table class="w-full text-left text-sm"><thead><tr class="border-b border-slate-200 text-xs text-slate-600">' +
+        '<th class="py-2 pr-3 font-bold">Raça do tutor</th><th class="py-2 pr-3 font-bold">Satisfação</th><th class="py-2 pr-3 font-bold">Nota da rede</th>' +
+        '<th class="py-2 pr-3 font-bold">Posição no ranking</th><th class="py-2 font-bold">Relato</th></tr></thead><tbody>' + linhas + '</tbody></table></div>';
+    }
+
     PataIA.iniciar(function (pt, total) {
       $('ia-status').textContent = 'treinando… época ' + pt.epoca + '/' + total;
     }).then(function (m) {
@@ -599,6 +631,7 @@
       }
       $('ia-baselines').innerHTML = linha('Rede neural (nosso modelo)', m, true) +
         m.baselines.map(function (b) { return linha(b.nome, b); }).join('');
+      renderRelatos(m.validacaoReal);
       drawChart(m.curva);
       $('ia-details').classList.remove('hidden');
     }).catch(function (e) {
